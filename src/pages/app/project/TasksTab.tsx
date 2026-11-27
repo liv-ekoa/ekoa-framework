@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { addTask, deleteTask, updateTask } from '@/lib/api';
 import { useAction } from '@/lib/hooks';
-import { ROLES, STUDENT_ROLES } from '@/lib/ekoa';
+import { roleLabel, ROLES, STUDENT_ROLES } from '@/lib/ekoa';
 import { fmtShort, daysBetween } from '@/lib/format';
 import type { ProjectBundle } from '@/lib/bundle';
 import type { RoleKey, Task } from '@/lib/types';
@@ -11,7 +11,7 @@ import { Badge, Button, ErrorNote, Input, Select, cx } from '@/components/ui';
 /** Add a task by typing its name and pressing Enter. Owner and due date are optional extras. */
 export function QuickAddTask({ b, canEdit, onChange, autoFocus = false }: { b: ProjectBundle; canEdit: boolean; onChange: () => void; autoFocus?: boolean }) {
   const [title, setTitle] = useState('');
-  const [owner, setOwner] = useState<RoleKey>('implementation_team');
+  const [owner, setOwner] = useState<RoleKey>('student');
   const [due, setDue] = useState('');
   const act = useAction();
   if (!canEdit) return null;
@@ -52,7 +52,7 @@ export function TaskRow({ t, canEdit, onChange }: { t: Task; canEdit: boolean; o
       <span className="min-w-0 flex-1">
         <span className={cx('block font-bold', done && 'text-ink-mute line-through decoration-ink/30')}>{t.title}</span>
         <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-mute">
-          <Badge>{ROLES[t.owner_role].label}</Badge>
+          <Badge>{roleLabel(t.owner_role)}</Badge>
           {t.due_on && <span className={cx(overdue && 'font-bold text-alert')}>Due {fmtShort(t.due_on)}</span>}
         </span>
       </span>

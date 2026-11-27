@@ -4,7 +4,7 @@ import { EyeOff, Lock } from 'lucide-react';
 import * as api from '@/lib/api';
 import { authorMeta, useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
-import { ROLES } from '@/lib/ekoa';
+import { roleLabel } from '@/lib/ekoa';
 import { fmtDateTime } from '@/lib/format';
 import { ReportContent } from '@/components/ReportContent';
 import { FLAG_REASONS, type FlagReason } from '@/lib/moderation';
@@ -31,7 +31,7 @@ export default function ThreadView() {
     const p = data.people.find((x) => x.id === post.person_id);
     const r = data.roles.find((x) => x.person_id === post.person_id && x.status !== 'alumni');
     const o = data.orgs.find((x) => x.id === r?.org_id);
-    return { name: p?.display_name ?? 'Member', role: r ? (r.local_title?.trim() || ROLES[r.role].label) : '', org: o?.name ?? '', adult: !p?.is_minor };
+    return { name: p?.display_name ?? 'Member', role: r ? (r.local_title?.trim() || roleLabel(r.role)) : '', org: o?.name ?? '', adult: !p?.is_minor };
   };
 
   return (
@@ -41,7 +41,7 @@ export default function ThreadView() {
       <p className="mt-1 text-sm text-ink-mute">
         {t.kind === 'circle' ? `${circle?.name} circle` : t.kind === 'twin' ? 'Conversation between schools' : 'Partner request'}. {record && <>About the record <Link to={`/app/library/${record.id}`} className="font-bold text-leaf-600 underline">{record.title}</Link>.</>}
       </p>
-      <div className="mt-4"><Notice tone="sky"><span className="inline-flex items-start gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Group space. Faculty liaisons and Ekoa admins can read everything here. Bullying, sexual content, violence, hate and contact details are hidden the moment they are posted, and anyone can report a post with the flag.</span></Notice></div>
+      <div className="mt-4"><Notice tone="sky"><span className="inline-flex items-start gap-2"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Group space. School Admins and Ekoa admins can read everything here. Bullying, sexual content, violence, hate and contact details are hidden the moment they are posted, and anyone can report a post with the flag.</span></Notice></div>
 
       <ol className="mt-6 space-y-4">
         {data.posts.map((p) => {
@@ -86,7 +86,7 @@ export default function ThreadView() {
         <Textarea aria-label="Reply" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a reply" />
         <ErrorNote>{act.error}</ErrorNote>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => { if (!body.trim()) throw new Error('Write something first.'); const r = await api.addPost(t, auth.person!, body.trim(), authorMeta(auth)); setHeld(r.held); setBody(''); if (t.kind === 'partner_request' && auth.isPartner) await api.updateThread(t.id, { status: 'answered' }); reload(); })}>Post reply</Button>
+          <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => { if (!body.trim()) throw new Error('Write something first.'); const r = await api.addPost(t, auth.person!, body.trim(), authorMeta(auth)); setHeld(r.held); setBody(''); reload(); })}>Post reply</Button>
           {canModerate && t.status !== 'closed' && <Button variant="quiet" onClick={() => act.run(async () => { await api.updateThread(t.id, { status: 'closed' }); reload(); })}>Close thread</Button>}
         </div>
       </div>

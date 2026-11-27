@@ -7,8 +7,8 @@ import { Button, ErrorNote, Field, Input, Notice, Select, Textarea, cx } from '@
 import type { Application } from '@/lib/types';
 
 const LEAD_OPTIONS: { key: Application['has_lead']; label: string; hint: string }[] = [
-  { key: 'yes', label: 'Yes, a sustainability head or coordinator', hint: 'They become the Project Lead or the faculty liaison.' },
-  { key: 'eco_club', label: 'An eco club or student council runs it', hint: 'Its president or a council member can be the Project Lead.' },
+  { key: 'yes', label: 'Yes, a sustainability head or coordinator', hint: 'A teacher becomes a School Admin; students join as students.' },
+  { key: 'eco_club', label: 'An eco club or student council runs it', hint: 'Its members each join as students and run their own projects.' },
   { key: 'no', label: 'Nobody yet', hint: 'That is fine. One teacher and one student are enough to start.' },
 ];
 
@@ -98,8 +98,8 @@ export default function Join() {
           </div>
         </fieldset>
         {f.has_lead && (
-          <Field label={f.has_lead === 'no' ? 'Who could lead it?' : 'Who would lead it?'} id="j-lead" hint="A teacher to be the faculty liaison, and a student to be the Project Lead. Titles are up to you.">
-            <Textarea id="j-lead" value={f.lead_plan} onChange={set('lead_plan')} rows={2} placeholder="e.g. Ms Rao (Geography) as liaison; our eco club president as Project Lead" />
+          <Field label={f.has_lead === 'no' ? 'Who could lead it?' : 'Who would lead it?'} id="j-lead" hint="One or two teachers to be School Admins. Every student joins as a student.">
+            <Textarea id="j-lead" value={f.lead_plan} onChange={set('lead_plan')} rows={2} placeholder="e.g. Ms Rao (Geography) and Mr Das (Science) as School Admins" />
           </Field>
         )}
         <Field label="Message" id="j-msg" hint="Tell us about your work and how you would like to collaborate.">

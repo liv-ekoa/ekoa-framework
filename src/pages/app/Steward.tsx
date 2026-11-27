@@ -106,13 +106,13 @@ function Applications({ apps, reload }: { apps: Application[]; reload: () => voi
               <div className="rounded-field border border-paper-line p-3 text-sm">
                 <p className="font-bold">{({ yes: 'Has a sustainability head or coordinator', eco_club: 'An eco club or student council runs it', no: 'No sustainability lead yet' } as const)[sel.has_lead]}</p>
                 {sel.lead_plan && <p className="mt-1 text-ink-soft">{sel.lead_plan}</p>}
-                {sel.has_lead === 'no' && <p className="mt-1 text-xs text-ink-mute">On the call, agree one teacher as faculty liaison and one student as Project Lead. That is the minimum team.</p>}
+                {sel.has_lead === 'no' && <p className="mt-1 text-xs text-ink-mute">On the call, agree one teacher as School Admin and one student to start. That is the minimum team.</p>}
               </div>
             )}
             <Field label="Steward notes" id="ap-n"><Textarea id="ap-n" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
             <Field label="Status" id="ap-s"><Select id="ap-s" value={sel.status} onChange={(e) => setSel({ ...sel, status: e.target.value as Application['status'] })}>{STAGES_APP.map((s) => <option key={s} value={s}>{APP_LABEL[s]}</option>)}</Select></Field>
             {!!sel.student_emails?.length && <p className="text-sm text-ink-soft"><span className="font-bold">{sel.student_emails.length} student emails listed.</span> Students sign up themselves and ask this school to confirm them.</p>}
-            {sel.status === 'onboarded' && <Notice tone="sky">Saving creates a school workspace in onboarding status. Then invite its faculty liaison from the Schools tab, and give its listed students roles from the Students tab.</Notice>}
+            {sel.status === 'onboarded' && <Notice tone="sky">Saving creates a school workspace in onboarding status. Then invite its School Admin from the Schools tab, and give its listed students roles from the Students tab.</Notice>}
             <ErrorNote>{act.error}</ErrorNote>
             <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => {
               const before = apps.find((a) => a.id === sel.id);
@@ -144,18 +144,20 @@ function Schools({ d, reload }: { d: D; reload: () => void }) {
         const act = s.projects.filter((p) => p.status === 'active' && p.stage !== 'identify');
         const comp = act.length ? act.reduce((a, p) => a + completeness(p.id, s.measurements, p.starts_on), 0) / act.length : 0;
         const al = schoolAlerts(s, { isLiaison: true });
-        const liaison = s.members.find((m) => m.role.role === 'faculty_liaison');
+        const current = (m: (typeof s.members)[number]) => m.role.status === 'active' || m.role.status === 'outgoing';
+        const admins = s.members.filter((m) => m.role.role === 'faculty_liaison' && current(m));
         return (
           <article key={s.org.id} className="rounded-panel border border-paper-line bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-semibold">{s.org.name}{s.org.audit_school && <Badge tone="leaf" className="ml-2 align-middle">Audit school</Badge>}</h2>
-                <p className="text-sm text-ink-mute">{[s.org.city, s.org.country].filter(Boolean).join(', ')}. {s.org.status}. Liaison: {liaison?.person.display_name ?? 'none'}.</p>
-                {!liaison && <Button size="sm" variant="dark" className="mt-2" onClick={() => setInviteFor({ id: s.org.id, name: s.org.name })}>Invite faculty liaison</Button>}
+                <p className="text-sm text-ink-mute">{[s.org.city, s.org.country].filter(Boolean).join(', ')}. {s.org.status}. School Admins: {admins.map((m) => m.person.display_name).join(', ') || 'none'}.</p>
+                {admins.length < 2 && <Button size="sm" variant={admins.length ? 'ghost' : 'dark'} className="mt-2" onClick={() => setInviteFor({ id: s.org.id, name: s.org.name })}>{admins.length ? 'Add a second School Admin' : 'Invite School Admin'}</Button>}
               </div>
               <div className="w-48 text-xs text-ink-mute"><p className="mb-1">Weeks with data: {act.length ? `${Math.round(comp * 100)}%` : '—'}</p><Meter value={comp} label="completeness" tone={comp >= 0.85 ? 'leaf' : 'clay'} /></div>
             </div>
             <p className="mt-2 text-sm text-ink-soft">{s.projects.length} projects, {s.records.filter((r) => r.status === 'published').length} published records, {s.members.length} members, {s.handovers.length} handover packets.</p>
+            <EkoaRep members={s.members.filter(current)} reload={reload} />
             {al.length > 0 && <ul className="mt-3 space-y-1 text-sm">{al.map((a, i) => <li key={i} className={cx(a.tone === 'alert' ? 'text-alert' : 'text-ink-soft')}>{a.text}</li>)}</ul>}
           </article>
         );
@@ -164,15 +166,50 @@ function Schools({ d, reload }: { d: D; reload: () => void }) {
   );
 }
 
-/** The faculty liaison is an adult staff member who owns the school's records and invites everyone else. */
+/** The Ekoa Representative: always a student, appointed here by the Ekoa Admins, and the school's first point of contact. */
+function EkoaRep({ members, reload }: { members: Awaited<ReturnType<typeof loadSchool>>['members']; reload: () => void }) {
+  const act = useAction();
+  const [pick, setPick] = useState('');
+  const reps = members.filter((m) => m.role.role === 'ekoa_rep');
+  const students = members.filter((m) => m.role.role === 'student');
+  return (
+    <div className="mt-3 rounded-field bg-paper p-3 text-sm">
+      <p className="font-bold">Ekoa Representative</p>
+      {reps.length ? (
+        <ul className="mt-1 space-y-1">
+          {reps.map((m) => (
+            <li key={m.role.id} className="flex flex-wrap items-center gap-2">
+              <span>{m.person.display_name}</span>
+              <Button size="sm" variant="quiet" busy={act.busy} onClick={() => act.run(async () => { await api.setEkoaRep(m.role.id, false); reload(); })}>End role</Button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-1 text-ink-mute">Not appointed yet.</p>}
+      {students.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <Field label={reps.length ? 'Appoint another student' : 'Appoint a student'} id={`rep-${members[0]?.role.org_id}`}>
+            <Select id={`rep-${members[0]?.role.org_id}`} value={pick} onChange={(e) => setPick(e.target.value)}>
+              <option value="">Choose a student</option>
+              {students.map((m) => <option key={m.role.id} value={m.role.id}>{m.person.display_name}</option>)}
+            </Select>
+          </Field>
+          <Button size="sm" variant="dark" busy={act.busy} disabled={!pick} onClick={() => act.run(async () => { await api.setEkoaRep(pick, true); setPick(''); reload(); })}>Appoint</Button>
+        </div>
+      )}
+      <ErrorNote>{act.error}</ErrorNote>
+    </div>
+  );
+}
+
+/** A School Admin is an adult staff member who owns the school's records and invites everyone else. */
 function InviteLiaison({ org, onClose, onDone }: { org: { id: string; name: string }; onClose: () => void; onDone: () => void }) {
   const auth = useAuth();
   const act = useAction();
   const [f, setF] = useState({ name: '', email: '', title: '' });
   return (
-    <Modal open onClose={onClose} title={`Faculty liaison for ${org.name}`}>
+    <Modal open onClose={onClose} title={`School Admin for ${org.name}`}>
       <div className="space-y-4">
-        <p className="text-sm text-ink-soft">A teacher or staff member, never a student. They sign in with this email and then invite the school’s Project Lead and team.</p>
+        <p className="text-sm text-ink-soft">A teacher or staff member, never a student. They sign in with this email and then add the school’s students.</p>
         <Field label="Full name" id="il-n"><Input id="il-n" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="School email" id="il-e"><Input id="il-e" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="Their title at the school (optional)" id="il-t" hint="For example Sustainability Coordinator."><Input id="il-t" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
@@ -379,7 +416,7 @@ function Students({ d, reload }: { d: D; reload: () => void }) {
               if (!draft.org_id) throw new Error('Choose a school.');
               await api.assignStudent({
                 email: draft.person.email, name: draft.person.display_name, age_band: draft.person.age_band ?? '', org_id: draft.org_id,
-                role: 'implementation_team', local_title: '', guardian_name: '', guardian_email: '', move_projects: draft.move_projects,
+                role: 'student', local_title: '', guardian_name: '', guardian_email: '', move_projects: draft.move_projects,
               });
               await api.audit(auth.person!.id, 'moved student to school', 'people', draft.person.email);
               setDraft(null);

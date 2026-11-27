@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { supabase } from './db';
 import { getOrg, listRolesForPerson } from './api';
 import type { Organisation, Person, RoleAssignment, RoleKey, UUID } from './types';
-import { ROLES } from './ekoa';
+import { roleLabel } from './ekoa';
 
 const ORG_KEY = 'ekoa-active-org';
 
@@ -24,7 +24,6 @@ interface AuthState {
   /** Role checks scoped to the active organisation unless an org id is given. */
   has: (roles: RoleKey | RoleKey[], orgId?: UUID) => boolean;
   isSteward: boolean;
-  isPartner: boolean;
   isAdult: boolean;
   needsConsent: boolean;
 }
@@ -62,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setOrgs([]);
       return;
     }
-    const rs = (await listRolesForPerson(p.id)).filter((r) => r.status !== 'alumni' || r.role === 'alumni');
+    const rs = (await listRolesForPerson(p.id)).filter((r) => r.status !== 'alumni');
     const orgIds = [...new Set(rs.map((r) => r.org_id))];
     // A school may be unreadable, for example to a student still waiting for guardian consent.
     const os = (await Promise.all(orgIds.map((id) => getOrg(id).catch(() => null)))).filter((o): o is Organisation => !!o);
@@ -125,7 +124,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       has,
       isSteward: current.some((r) => r.role === 'steward'),
-      isPartner: current.some((r) => r.role === 'partner'),
       isAdult: person?.age_band === '18+',
       needsConsent: !!person?.is_minor && person.consent_status !== 'granted',
     };
@@ -143,5 +141,5 @@ export function useAuth() {
 /** Label shown with a post: the author's role and organisation, captured at posting time. */
 export function authorMeta(a: Pick<AuthState, 'roles' | 'activeOrg'>) {
   const r = a.roles.find((x) => x.org_id === a.activeOrg?.id && (x.status === 'active' || x.status === 'outgoing'));
-  return { role: r ? (r.local_title?.trim() || ROLES[r.role].label) : '', org: a.activeOrg?.name ?? '' };
+  return { role: r ? (r.local_title?.trim() || roleLabel(r.role)) : '', org: a.activeOrg?.name ?? '' };
 }

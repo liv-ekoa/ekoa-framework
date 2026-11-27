@@ -8,7 +8,7 @@ import type { RoleKey } from '@/lib/types';
 
 const STEPS = [
   { title: 'Send a short form', body: 'Your name, email, school and role. It takes about two minutes. One teacher and one student are enough to start.' },
-  { title: 'We help you set up', body: 'An Ekoa admin replies within a week. Your school signs one participation and safeguarding agreement and names a student Project Lead.' },
+  { title: 'We help you set up', body: 'An Ekoa admin replies within a week. Your school signs one participation and safeguarding agreement and names its School Admins.' },
   { title: 'Start your first project', body: 'Find a tested record from a similar school, adapt it, measure real impact and share what you learn, including what failed.' },
 ];
 
@@ -19,7 +19,7 @@ const AUDIT_STEPS = [
   ['Count', 'Peer-audited records count one and a half times on the school leaderboard.'],
 ];
 
-const ROLE_ORDER: RoleKey[] = ['faculty_liaison', 'project_lead', 'implementation_team', 'ekoa_rep', 'board_member', 'approver', 'auditor'];
+const ROLE_ORDER: RoleKey[] = ['steward', 'faculty_liaison', 'ekoa_rep', 'student', 'auditor'];
 
 export default function HowItWorks() {
   return (
@@ -53,10 +53,10 @@ export default function HowItWorks() {
           <h2 className="text-3xl">No sustainability head? You can still start.</h2>
           <p className="mt-4 text-ink-soft">Many schools don’t have one, so Ekoa treats roles as jobs, not job titles. The minimum team is <strong className="text-ink">one teacher and one student</strong>.</p>
           <ul className="mt-5 space-y-3 text-ink-soft">
-            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />The teacher (any subject) is the faculty liaison and can sign every stage.</li>
-            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />The student is the Project Lead. Keep your own title: eco club president, council member, sustainability head.</li>
-            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />At a small school one student can hold several roles, and two students can co-lead.</li>
-            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />Before a project leaves the Implement stage, the next Project Lead is named, so the work survives graduation.</li>
+            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />Every student signs up as an independent student and runs their own projects, under their own name.</li>
+            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />One or two teachers (any subject) are the School Admins. They verify students’ projects and can sign every stage.</li>
+            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />The Ekoa Admins appoint one student as the Ekoa Representative: the school’s first point of contact for students and teachers.</li>
+            <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />Before a project leaves the Implement stage, the next student to carry it on is named, so the work survives graduation.</li>
           </ul>
         </div>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -64,7 +64,7 @@ export default function HowItWorks() {
             <div key={k} className="rounded-panel border border-leaf/20 bg-leaf-50 p-5">
               <dt className="flex items-center justify-between gap-2">
                 <span className="font-display text-xl font-semibold">{ROLES[k].label}</span>
-                {(k === 'faculty_liaison' || k === 'project_lead') && <span className="rounded-full bg-clay-100 px-2 py-0.5 text-[11px] font-bold text-clay-700">Required</span>}
+                {(k === 'faculty_liaison' || k === 'student') && <span className="rounded-full bg-clay-100 px-2 py-0.5 text-[11px] font-bold text-clay-700">Required</span>}
               </dt>
               <dd className="mt-1 text-sm text-ink-soft">{ROLES[k].description}</dd>
             </div>
@@ -88,7 +88,7 @@ export default function HowItWorks() {
               <ul className="space-y-1 text-sm text-ink-soft">
                 {s.gate.map((g) => <li key={g.key} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-leaf" />{g.label}</li>)}
               </ul>
-              <p className="text-sm text-ink-mute md:text-right">Signed off by <span className="font-bold text-ink">{s.signer === 'automatic' ? 'the platform' : s.signer === 'faculty_liaison' ? 'the Faculty Liaison' : `the ${ROLES[s.signer].label} or the Faculty Liaison`}</span></p>
+              <p className="text-sm text-ink-mute md:text-right">Signed off by <span className="font-bold text-ink">{s.signer === 'automatic' ? 'the platform' : s.signer === 'faculty_liaison' ? 'a School Admin' : s.signer === 'student' ? 'the student who leads it, or a School Admin' : `the ${ROLES[s.signer].label} or a School Admin`}</span></p>
             </div>
           ))}
         </div>

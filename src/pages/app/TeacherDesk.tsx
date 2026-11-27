@@ -26,7 +26,7 @@ export default function TeacherDesk() {
   const [past, setPast] = useState({ title: '', category: 'Waste', summary: '' });
   const [policyOpen, setPolicyOpen] = useState(false);
   const [sent, setSent] = useState(false);
-  if (!isTeacher) return <Empty title="Teachers only">The Teacher desk is for faculty liaisons. Students start and run their projects from Projects.</Empty>;
+  if (!isTeacher) return <Empty title="Teachers only">The Teacher desk is for School Admins. Students start and run their projects from Projects.</Empty>;
   if (!data) return <Loading />;
   const { s, names } = data;
   const open = s.projects.filter((p) => p.status === 'active');

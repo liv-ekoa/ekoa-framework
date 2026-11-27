@@ -22,7 +22,7 @@ export function GatePanel({ b, stage, onChange, people }: { b: ProjectBundle; st
   const isCurrent = si === ci;
   const future = si > ci;
   const mayActOnProject = b.project.status === 'active';
-  const allowed = canSign(stage, auth.has, b.project.org_id);
+  const allowed = canSign(stage, auth.has, b.project.org_id, b.project, auth.person?.id);
   const act = useAction();
 
   return (
@@ -72,9 +72,11 @@ export function GatePanel({ b, stage, onChange, people }: { b: ProjectBundle; st
             {!mayActOnProject
               ? `The project is ${b.project.status}. Resume it to sign gates.`
               : !allowed && auth.isIndependent
-                ? 'This gate needs a teacher to sign it. When your school joins Ekoa and the Ekoa team moves your project there, your faculty liaison can sign it.'
+                ? 'This gate needs a teacher to sign it. When your school joins Ekoa and your project moves there, a School Admin (one of your teachers) can sign it.'
               : !allowed
-                ? def.signer === 'faculty_liaison' ? 'Signed by the Faculty Liaison.' : `Signed by the ${ROLES[def.signer].label} or the Faculty Liaison.`
+                ? def.signer === 'faculty_liaison' ? 'Signed by a School Admin.'
+                  : def.signer === 'student' ? (b.project.scope === 'individual' ? 'Signed by the student who leads this project, or a School Admin.' : 'Signed by a student or a School Admin.')
+                  : `Signed by the ${ROLES[def.signer].label} or a School Admin.`
                 : !allOk
                   ? `${checks.filter((c) => !c.ok).length} ${checks.filter((c) => !c.ok).length === 1 ? 'item' : 'items'} left before this gate can be signed.`
                   : 'Everything is in place. Signing moves the project to the next stage.'}

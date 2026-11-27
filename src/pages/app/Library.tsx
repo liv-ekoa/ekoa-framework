@@ -4,7 +4,7 @@ import { PolicyDetail, PolicyLibrary } from '@/components/PolicyLibrary';
 import { listOrgs, listPolicySubmissions, listRecords } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useData } from '@/lib/hooks';
-import { OBSTACLE_TAXONOMY, OUTCOMES, obstacleLabel } from '@/lib/ekoa';
+import { MEMBER_ROLES, OBSTACLE_TAXONOMY, obstacleLabel, OUTCOMES } from '@/lib/ekoa';
 import { SubmitPolicy } from '@/components/SubmitPolicy';
 import { LibraryBrowser } from '@/components/LibraryBrowser';
 import { RecordTag } from '@/components/RecordTag';
@@ -26,7 +26,7 @@ export default function Library() {
     return { records: records.filter((r) => r.status === 'published' || mine.has(r.org_id)), published: records.filter((r) => r.status === 'published'), orgs, waiting };
   }, [auth.orgs.length]);
   if (!data) return <Loading />;
-  const canWrite = !!auth.activeOrg && (auth.isSteward || auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison']));
+  const canWrite = !!auth.activeOrg && (auth.isSteward || auth.has(MEMBER_ROLES));
   const failures = data.published.filter((r) => r.outcome_class === 'did_not_work' || r.outcome_class === 'partly');
   return (
     <div>

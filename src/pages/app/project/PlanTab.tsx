@@ -249,7 +249,7 @@ function MonitoringPanel({ b, canEdit, onChange }: { b: ProjectBundle; canEdit: 
       <ErrorNote>{act.error}</ErrorNote>
       {canEdit && (
         <div className="mt-4 flex gap-2">
-          <Button variant="ghost" disabled={!metricCodes.length} onClick={() => setRows([...rows, { metric_code: metricCodes[0], who: 'implementation_team', frequency: 'Weekly' }])}><Plus className="h-4 w-4" /> Add row</Button>
+          <Button variant="ghost" disabled={!metricCodes.length} onClick={() => setRows([...rows, { metric_code: metricCodes[0], who: 'student', frequency: 'Weekly' }])}><Plus className="h-4 w-4" /> Add row</Button>
           <Button busy={act.busy} onClick={() => act.run(async () => { await updateProject(b.project.id, { monitoring_plan: rows }); onChange(); })}>Save plan</Button>
         </div>
       )}

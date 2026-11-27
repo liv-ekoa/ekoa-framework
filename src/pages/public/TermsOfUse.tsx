@@ -12,7 +12,7 @@ export default function TermsOfUse() {
           <p className="text-ink">These terms govern your use of the Ekoa platform and website at ekoa-framework.org. By using Ekoa, you agree to these terms. Schools that join Ekoa also agree to the school agreement and safeguarding requirements described below.</p>
 
           <h2>1. Who can use Ekoa</h2>
-          <p>Ekoa connects schools and student sustainability leaders. Accounts are created by a school's faculty liaison or by an Ekoa steward — they are not self-service. You may use Ekoa only if:</p>
+          <p>Ekoa connects schools and student sustainability leaders. Accounts are created by School Admins or by the Ekoa Admins — they are not self-service. You may use Ekoa only if:</p>
           <ul>
             <li>you are invited by your school or by Ekoa;</li>
             <li>you are a student under 18 and a parent or guardian has given consent for your account; or</li>
@@ -23,7 +23,7 @@ export default function TermsOfUse() {
           <h2>2. Schools</h2>
           <p>Schools that join Ekoa agree to:</p>
           <ul>
-            <li>name a faculty liaison who owns the school's workspace and keeps its record across student cohorts;</li>
+            <li>name a School Admin who owns the school's workspace and keeps its record across student cohorts;</li>
             <li>get guardian consent for student members under 18 before their accounts are used;</li>
             <li>follow safeguarding requirements, including ensuring adults who work with students complete the background checks and code of conduct that apply in their country; and</li>
             <li>use the platform lawfully and not put students at risk.</li>

@@ -5,7 +5,7 @@ import { fireConfetti } from '@/components/confetti';
 import { useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
 import type { ProjectScope } from '@/lib/types';
-import { CATEGORIES, TEMPLATES, metricByCode, type ProjectTemplate } from '@/lib/ekoa';
+import { CATEGORIES, MEMBER_ROLES, metricByCode, STUDENT_ROLES, TEMPLATES, type ProjectTemplate } from '@/lib/ekoa';
 import { Check, Droplets, Leaf, Pencil, Recycle, Sprout, Zap } from 'lucide-react';
 import { Badge, Button, ErrorNote, Field, Input, PageHeader, Select, Textarea, cx } from '@/components/ui';
 
@@ -29,11 +29,12 @@ export default function NewProject() {
   const [successor, setSuccessor] = useState('');
   const [lead, setLead] = useState('');
   const { data: members } = useData(() => membersOf(auth.activeOrg!.id), [auth.activeOrg?.id]);
-  const students = [...new Map((members ?? []).filter((m) => m.person.is_minor || ['project_lead', 'implementation_team', 'board_member'].includes(m.role.role)).map((m) => [m.person.id, m.person])).values()];
+  const students = [...new Map((members ?? []).filter((m) => STUDENT_ROLES.includes(m.role.role)).map((m) => [m.person.id, m.person])).values()];
   const isTeacher = auth.has(['faculty_liaison']);
   const leadId = isTeacher && lead ? lead : auth.person!.id;
-  const canSolo = auth.has(['project_lead', 'board_member', 'implementation_team', 'faculty_liaison', 'ekoa_rep']);
-  const canGroup = auth.has(['project_lead', 'board_member', 'faculty_liaison', 'ekoa_rep']);
+  // Every student runs their own project. A shared group project is set up by a School Admin or the Ekoa Representative.
+  const canSolo = auth.has(MEMBER_ROLES);
+  const canGroup = auth.has(['faculty_liaison', 'ekoa_rep']);
   const canCreate = scope === 'individual' ? canSolo : canGroup;
 
   const pick = (t: ProjectTemplate | null) => {
@@ -117,7 +118,7 @@ export default function NewProject() {
             {scope === 'individual' ? (
               <Field label="Who could carry it on after you?" id="np-succ"><Select id="np-succ" value={successor} onChange={(e) => setSuccessor(e.target.value)}><option value="">Nobody yet</option>{students.filter((p) => p.id !== leadId).map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</Select></Field>
             ) : (
-              <p className="text-sm text-ink-soft">A group project is handed on through the Handover page: when a term nears its end, the outgoing lead, the incoming lead and your faculty liaison sign a packet.</p>
+              <p className="text-sm text-ink-soft">A group project is handed on through the Handover page: when a term nears its end, the outgoing lead, the incoming lead and your School Admin sign a packet.</p>
             )}
           </div>
 
@@ -128,7 +129,7 @@ export default function NewProject() {
             </div>
           )}
           <ErrorNote>{act.error}</ErrorNote>
-          {!canCreate && <p className="text-sm text-ink-mute">{scope === 'school' ? 'Only board members, the Ekoa Representative and the faculty liaison can start a group project. You can start one on your own.' : 'You need a student role at your school to start a project.'}</p>}
+          {!canCreate && <p className="text-sm text-ink-mute">{scope === 'school' ? 'Only a School Admin or the Ekoa Representative can start a group project. You can start one on your own.' : 'You need a student role at your school to start a project.'}</p>}
           <Button type="submit" variant="dark" busy={act.busy} disabled={!canCreate} className="w-full">Start project</Button>
         </form>
       </div>

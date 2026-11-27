@@ -1,8 +1,9 @@
 // Loads everything a project page needs in one go.
 import * as api from './api';
+import { roleLabel } from './ekoa';
 import type {
   Adaptation, ApprovalEvent, BudgetLine, BudgetPathway, Evidence, HandoverPacket, RoleAssignment, GovernanceStep, ImplementationRecord, Measurement, Obstacle,
-  Organisation, Post, Project, ProjectMetric, Proposal, StageGate, Task, Thread, UUID,
+  Organisation, Post, Project, ProjectMetric, Proposal, RoleKey, StageGate, Task, Thread, UUID,
 } from './types';
 
 export interface ProjectBundle {
@@ -134,17 +135,19 @@ export function schoolAlerts(s: SchoolData, opts: { isLiaison: boolean; personId
   const DAY = 86_400_000;
   const now = Date.now();
   for (const m of s.members) {
-    if (m.role.status !== 'active' || !m.role.term_end || m.role.role === 'faculty_liaison' || m.role.role === 'approver') continue;
+    if (m.role.status !== 'active' || !m.role.term_end || m.role.role === 'faculty_liaison') continue;
     const days = Math.ceil((new Date(m.role.term_end).getTime() - now) / DAY);
     if (days >= 0 && days <= 56) {
       const packet = s.handovers.find((h) => h.from_person_id === m.person.id && h.role === m.role.role);
-      out.push({ tone: packet ? 'sky' : 'clay', text: `${m.person.id === opts.personId ? 'Your' : `${m.person.display_name}’s`} term as ${m.role.role.replace(/_/g, ' ')} ends in ${days} days. ${packet ? 'Handover packet started.' : 'Start the handover packet.'}`, to: '/app/handover' });
+      out.push({ tone: packet ? 'sky' : 'clay', text: `${m.person.id === opts.personId ? 'Your' : `${m.person.display_name}’s`} term as ${roleLabel(m.role.role)} ends in ${days} days. ${packet ? 'Handover packet started.' : 'Start the handover packet.'}`, to: '/app/handover' });
     }
   }
-  for (const role of ['project_lead', 'ekoa_rep', 'faculty_liaison'] as const) {
-    if (opts.isLiaison && !s.members.some((m) => m.role.role === role && (m.role.status === 'active' || m.role.status === 'outgoing'))) {
-      out.push({ tone: 'alert', text: `No active ${role.replace(/_/g, ' ')}. Fill the role so the school keeps its link to the network.`, to: '/app/school' });
-    }
+  const hasActive = (role: RoleKey) => s.members.some((m) => m.role.role === role && (m.role.status === 'active' || m.role.status === 'outgoing'));
+  if (opts.isLiaison && !hasActive('ekoa_rep')) {
+    out.push({ tone: 'clay', text: 'Your school has no Ekoa Representative yet. The Ekoa Admins appoint one of your students; ask them when you are ready.', to: '/app/school' });
+  }
+  if (opts.isLiaison && !hasActive('faculty_liaison')) {
+    out.push({ tone: 'alert', text: 'No active School Admin. Add a teacher so students’ projects can be verified.', to: '/app/school' });
   }
   for (const p of s.projects.filter((x) => x.status === 'active')) {
     const last = Math.max(new Date(p.updated_at).getTime(), ...s.measurements.filter((m) => m.project_id === p.id).map((m) => new Date(m.created_at).getTime()));

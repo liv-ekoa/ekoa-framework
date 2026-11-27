@@ -2,14 +2,14 @@ import { AccountRemoved } from './AccountRemoved';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
-  BookOpenText, ChevronDown, ClipboardCheck, ClipboardList, FileBarChart, Gauge, GraduationCap, HandHelping, Home, Landmark, LogOut, Menu, Network,
+  BookOpenText, ChevronDown, ClipboardCheck, ClipboardList, FileBarChart, Gauge, GraduationCap, Home, Landmark, LogOut, Menu, Network,
   PiggyBank, Plus, Repeat2, School, Settings, ShieldCheck, Trophy, Users, X,
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { AccountBanners } from './AccountBanners';
 import { ReportConcern } from './ReportConcern';
 import { useAuth } from '@/lib/auth';
-import { roleTitle } from '@/lib/ekoa';
+import { MEMBER_ROLES, roleTitle } from '@/lib/ekoa';
 import { Avatar, cx } from './ui';
 import { FullScreenLoading } from './EkoaMascot';
 
@@ -19,7 +19,7 @@ interface NavItem { to: string; label: string; icon: typeof Gauge; end?: boolean
 const inSchool = (a: Auth) => a.activeOrg?.org_type === 'school';
 /** A school, or the private workspace of a student who joined on their own. */
 const inWorkspace = (a: Auth) => inSchool(a) || a.activeOrg?.org_type === 'independent';
-/** Only the teacher who owns the school workspace manages its people, context and approval chain. */
+/** Only the School Admins (the school's teachers) manage its people, context and approval chain. */
 const teacher = (a: Auth) => inSchool(a) && a.has('faculty_liaison');
 const auditor = (a: Auth) => !!a.activeOrg?.audit_school && a.has(['auditor', 'faculty_liaison']);
 
@@ -41,7 +41,6 @@ const MORE: NavItem[] = [
   { to: '/app/audit', label: 'Audit desk', icon: ClipboardCheck, show: auditor },
   { to: '/app/reports', label: 'Reports', icon: FileBarChart, show: (a) => inSchool(a) || a.isSteward },
   { to: '/app/steward', label: 'Admin console', icon: ShieldCheck, show: (a) => a.isSteward },
-  { to: '/app/partner', label: 'Partner desk', icon: HandHelping, show: (a) => a.isPartner },
   { to: '/app/settings', label: 'Settings', icon: Settings, show: () => true },
 ];
 
@@ -76,7 +75,7 @@ export function AppLayout() {
   const tabs = TABS.filter((n) => n.show(auth));
   const moreItems = MORE.filter((n) => n.show(auth));
   const myRoles = auth.roles.filter((r) => r.org_id === auth.activeOrg?.id && r.status !== 'incoming').map((r) => roleTitle(r));
-  const canLog = inWorkspace(auth) && auth.has(['implementation_team', 'project_lead', 'board_member', 'ekoa_rep', 'faculty_liaison']);
+  const canLog = inWorkspace(auth) && auth.has(MEMBER_ROLES);
   const moreActive = moreItems.some((n) => loc.pathname.startsWith(n.to));
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>

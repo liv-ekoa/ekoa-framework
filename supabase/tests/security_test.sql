@@ -17,8 +17,8 @@ insert into people (id, auth_user_id, display_name, email, age_band, is_minor, c
  ('22222222-0000-0000-0000-00000000000d','aaaaaaaa-0000-0000-0000-00000000000d','Student B','student.b@x.org','16-17',true,'granted');
 insert into role_assignments (person_id, org_id, role) values
  ('22222222-0000-0000-0000-00000000000a','11111111-0000-0000-0000-000000000001','faculty_liaison'),
- ('22222222-0000-0000-0000-00000000000b','11111111-0000-0000-0000-000000000001','project_lead'),
- ('22222222-0000-0000-0000-00000000000c','11111111-0000-0000-0000-000000000001','implementation_team'),
+ ('22222222-0000-0000-0000-00000000000b','11111111-0000-0000-0000-000000000001','student'),
+ ('22222222-0000-0000-0000-00000000000c','11111111-0000-0000-0000-000000000001','student'),
  ('22222222-0000-0000-0000-00000000000d','11111111-0000-0000-0000-000000000002','ekoa_rep');
 insert into consent_records (person_id, guardian_email, scope, terms_version, token, granted_at) values
  ('22222222-0000-0000-0000-00000000000b','g@x.org','{"account":true,"cross_school":true,"photos":false,"name_on_records":false}','2026-10','tok-b', now()),
@@ -38,10 +38,10 @@ select t('student cannot see other school project', (select count(*) from projec
 select t('student cannot see other school people', (select count(*) from people where id='22222222-0000-0000-0000-00000000000d') = 0);
 -- 2. Student cannot self-verify T2
 do $$ begin
-  insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-000000000001','diversion_rate',40,current_date-6,current_date,'project_lead',2);
+  insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-000000000001','diversion_rate',40,current_date-6,current_date,'student',2);
   perform t('student T2 blocked', false);
 exception when others then perform t('student T2 blocked: '||sqlerrm, true); end $$;
-insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-000000000001','diversion_rate',40,current_date-6,current_date,'project_lead',0);
+insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-000000000001','diversion_rate',40,current_date-6,current_date,'student',0);
 select t('student T0 insert ok', (select count(*) from measurements) = 1);
 do $$ begin
   update measurements set value = 99;
@@ -112,18 +112,23 @@ reset role;
 insert into organisations (id, name, org_type, country, city, status) values ('11111111-0000-0000-0000-000000000009','Partner Org','partner','India','Bengaluru','active');
 insert into auth.users (id,email) values ('aaaaaaaa-0000-0000-0000-00000000000e','partner@x.org');
 insert into people (id, auth_user_id, display_name, email, age_band, is_minor) values ('22222222-0000-0000-0000-00000000000e','aaaaaaaa-0000-0000-0000-00000000000e','Partner P','partner@x.org','18+',false);
-insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000e','11111111-0000-0000-0000-000000000009','partner');
+do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000e','11111111-0000-0000-0000-000000000009','partner'); perform t('the partner role no longer exists', false);
+exception when others then perform t('the partner role no longer exists', true); end $$;
+insert into auth.users (id, email) values ('aaaaaaaa-0000-0000-0000-0000000000a5', 'founder.one@example.org');
 insert into verifications (id, record_id, requested_tier, requested_by_org, verifier_org) values ('55555555-0000-0000-0000-000000000001','44444444-0000-0000-0000-000000000001',4,'11111111-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000009');
 insert into policies (id, org_id, title) values ('66666666-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000001','Policy');
 -- Student B (other school) cannot complete the partner's verification
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000d',false);
 do $$ begin perform complete_verification('55555555-0000-0000-0000-000000000001', true, 'looks fine'); perform t('outsider verification blocked', false);
 exception when others then perform t('outsider verification blocked', true); end $$;
--- Partner can
+-- Someone at a partner organisation no longer can; an Ekoa Admin can
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000e',false);
+do $$ begin perform complete_verification('55555555-0000-0000-0000-000000000001', true, 'looks fine'); perform t('a partner organisation member cannot complete T4', false);
+exception when others then perform t('a partner organisation member cannot complete T4', true); end $$;
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
 select complete_verification('55555555-0000-0000-0000-000000000001', true, 'Checked raw logs and photos');
 reset role;
-select t('partner raised record to T4', (select tier = 4 from records where id='44444444-0000-0000-0000-000000000001'));
+select t('an Ekoa Admin raised record to T4', (select tier = 4 from records where id='44444444-0000-0000-0000-000000000001'));
 -- Student cannot adopt a policy; liaison can
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000b',false);
 do $$ begin update policies set status = 'adopted' where id='66666666-0000-0000-0000-000000000001'; perform t('student adopt blocked', false);
@@ -285,7 +290,7 @@ select t('liaison is still not a steward', (select count(*) from role_assignment
 
 -- Consent status changes only through the guardian
 insert into people (id, display_name, email, age_band, is_minor, consent_status) values ('22222222-0000-0000-0000-0000000000a1','Waiting Minor','waiting@x.org','13-15',true,'pending'),('22222222-0000-0000-0000-0000000000a2','Young Adult','young@x.org','18+',false,'not_needed');
-insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-0000000000a1','11111111-0000-0000-0000-000000000001','implementation_team'),('22222222-0000-0000-0000-0000000000a2','11111111-0000-0000-0000-000000000001','implementation_team');
+insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-0000000000a1','11111111-0000-0000-0000-000000000001','student'),('22222222-0000-0000-0000-0000000000a2','11111111-0000-0000-0000-000000000001','student');
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000a',false);
 do $$ begin update people set consent_status = 'not_needed' where id = '22222222-0000-0000-0000-0000000000a1'; perform t('a liaison cannot waive a minor''s consent', false);
 exception when others then perform t('a liaison cannot waive a minor''s consent', true); end $$;
@@ -301,10 +306,14 @@ do $$ begin update organisations set audit_school = true where id = '11111111-00
 exception when others then perform t('a liaison cannot make their school an audit school', true); end $$;
 update organisations set city = 'Faridabad, Sector 21' where id = '11111111-0000-0000-0000-000000000001';
 select t('a liaison can edit their school profile', (select city = 'Faridabad, Sector 21' from organisations where id = '11111111-0000-0000-0000-000000000001'));
-do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000d','11111111-0000-0000-0000-000000000001','alumni'); perform t('a liaison cannot pull in another school''s student', false);
+do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000d','11111111-0000-0000-0000-000000000001','student'); perform t('a liaison cannot pull in another school''s student', false);
 exception when others then perform t('a liaison cannot pull in another school''s student', true); end $$;
-insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000b','11111111-0000-0000-0000-000000000001','ekoa_rep');
-select t('a liaison can give their own student a second role', (select count(*) from role_assignments where person_id = '22222222-0000-0000-0000-00000000000b' and role = 'ekoa_rep') = 1);
+do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000b','11111111-0000-0000-0000-000000000001','ekoa_rep'); perform t('a School Admin cannot appoint the Ekoa Representative', false);
+exception when others then perform t('a School Admin cannot appoint the Ekoa Representative', true); end $$;
+do $$ begin update role_assignments set role = 'ekoa_rep' where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001'; perform t('a School Admin cannot turn a student into the Ekoa Representative', false);
+exception when others then perform t('a School Admin cannot turn a student into the Ekoa Representative', true); end $$;
+do $$ begin perform set_ekoa_rep((select id from role_assignments where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001'), true); perform t('a School Admin cannot use the Ekoa Representative function', false);
+exception when others then perform t('a School Admin cannot use the Ekoa Representative function', true); end $$;
 insert into consent_records (person_id, guardian_email, scope, terms_version, token, granted_at) values ('22222222-0000-0000-0000-0000000000a1','g@x.org','{"account":true,"cross_school":true}','2026-10','guessable', now());
 reset role;
 select t('a new consent record starts ungranted with a database token', (select granted_at is null and token <> 'guessable' and scope ->> 'cross_school' = 'false' from consent_records where person_id = '22222222-0000-0000-0000-0000000000a1'));
@@ -332,7 +341,6 @@ reset role;
 -- ================================================================ October 27 feedback
 -- Fixtures: a circle thread at School A, a steward who can sign in, a photo and policies.
 insert into threads (id, kind, title, circle_id, org_id) select '77777777-0000-0000-0000-000000000001', 'circle', 'Compost tips', id, '11111111-0000-0000-0000-000000000001' from circles where theme = 'waste';
-insert into auth.users (id, email) values ('aaaaaaaa-0000-0000-0000-0000000000a5', 'founder.one@example.org');
 insert into evidence (id, org_id, project_id, file_name, file_type, caption) values ('88888888-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000001','33333333-0000-0000-0000-000000000001','bins.jpg','image/jpeg','Bins behind the canteen');
 
 -- Inappropriate posts are hidden the moment they are posted, and go to the author's teacher
@@ -429,20 +437,20 @@ select register_independent_student('Indy Adult','18+','Hill School','India','Pu
 insert into projects (org_id, title, category) select org_id, 'My solo audit', 'Waste' from role_assignments where person_id = public.active_person_id();
 select t('an independent student leads projects in their own workspace', (select count(*) from projects where title = 'My solo audit') = 1);
 select t('an independent student sees no school''s people', (select count(*) from people) = 1);
-do $$ begin perform assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','project_lead','','','',true); perform t('only admins can assign roles', false);
+do $$ begin perform assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','student','','','',true); perform t('only admins can assign roles', false);
 exception when others then perform t('only admins can assign roles', true); end $$;
 reset role;
 select t('the minor''s consent link goes to the guardian, not the student', (select count(*) from consent_records c join people p on p.id = c.person_id where p.email = 'indy.minor@x.org' and c.guardian_email = 'guardian.indy@x.org' and c.granted_at is null) = 1);
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
-select assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','implementation_team','Eco club','','',true);
-do $$ begin perform assign_student('listed.kid@x.org','Listed Kid','13-15','11111111-0000-0000-0000-000000000001','implementation_team','','',''); perform t('a listed under-18 student needs a guardian email', false);
+select assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','student','Eco club','','',true);
+do $$ begin perform assign_student('listed.kid@x.org','Listed Kid','13-15','11111111-0000-0000-0000-000000000001','student','','',''); perform t('a listed under-18 student needs a guardian email', false);
 exception when others then perform t('a listed under-18 student needs a guardian email', true); end $$;
-select assign_student('listed.kid@x.org','Listed Kid','13-15','11111111-0000-0000-0000-000000000001','implementation_team','','Guardian Kid','guardian.kid@x.org',false);
+select assign_student('listed.kid@x.org','Listed Kid','13-15','11111111-0000-0000-0000-000000000001','student','','Guardian Kid','guardian.kid@x.org',false);
 reset role;
 select t('an admin moves an independent student and their project into the school', (select org_id = '11111111-0000-0000-0000-000000000001' from projects where title = 'My solo audit'));
 select t('a listed student is created waiting for consent', (select consent_status = 'pending' from people where email = 'listed.kid@x.org'));
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
-do $$ begin perform assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','implementation_team','','','',true); perform t('moving a student who already holds a role at the school does not fail', true);
+do $$ begin perform assign_student('indy.adult@x.org','','', '11111111-0000-0000-0000-000000000001','student','','','',true); perform t('moving a student who already holds a role at the school does not fail', true);
 exception when others then perform t('moving a student who already holds a role at the school does not fail', false); end $$;
 reset role;
 select t('moving such a student does not give them a second role', (select count(*) from role_assignments r join people p on p.id = r.person_id where p.email = 'indy.adult@x.org' and r.org_id = '11111111-0000-0000-0000-000000000001' and r.status <> 'alumni') = 1);
@@ -545,7 +553,7 @@ select t('the public view never shows who submitted a policy', (select count(*) 
 reset role;
 insert into auth.users (id,email) values ('aaaaaaaa-0000-0000-0000-0000000000f1','minor.new@x.org');
 insert into people (id, auth_user_id, display_name, email, age_band, is_minor, consent_status) values ('22222222-0000-0000-0000-0000000000f1','aaaaaaaa-0000-0000-0000-0000000000f1','New Minor','minor.new@x.org','13-15',true,'pending');
-insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-0000000000f1','11111111-0000-0000-0000-000000000001','implementation_team');
+insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-0000000000f1','11111111-0000-0000-0000-000000000001','student');
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000f1',false);
 do $$ begin insert into library_policies (title, school_name, topic, category, summary, url, submitted_by) values ('Minor policy','School A','Waste','Waste','A summary that is long enough to pass.','https://example.org/m','22222222-0000-0000-0000-0000000000f1'); perform t('a minor without guardian consent cannot add a policy', false);
 exception when others then perform t('a minor without guardian consent cannot add a policy', true); end $$;
@@ -667,10 +675,10 @@ insert into projects (id, org_id, title, category) values ('33333333-0000-0000-0
 select t('pending: can draft a school team project', (select count(*) from projects where id = '33333333-0000-0000-0000-0000000000c2') = 1);
 do $$ begin insert into projects (org_id, title, category) values ('11111111-0000-0000-0000-000000000002','Wrong school','Energy'); perform t('pending: cannot draft in another school', false);
 exception when others then perform t('pending: cannot draft in another school', true); end $$;
-insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-0000000000c1','Count the bins','implementation_team');
+insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-0000000000c1','Count the bins','student');
 update projects set problem = 'Bins are mixed' where id = '33333333-0000-0000-0000-0000000000c1';
 select t('pending: can add tasks and edit their draft', (select count(*) from tasks where project_id = '33333333-0000-0000-0000-0000000000c1') = 1 and (select problem from projects where id = '33333333-0000-0000-0000-0000000000c1') = 'Bins are mixed');
-do $$ begin insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-000000000002','Intrude','implementation_team'); perform t('pending: cannot add tasks to another school', false);
+do $$ begin insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-000000000002','Intrude','student'); perform t('pending: cannot add tasks to another school', false);
 exception when others then perform t('pending: cannot add tasks to another school', true); end $$;
 
 -- Everything that leaves the school or counts toward the network stays locked
@@ -678,7 +686,7 @@ do $$ begin insert into evidence (org_id, file_name, file_type) values ('1111111
 exception when others then perform t('pending: cannot upload evidence', true); end $$;
 do $$ begin insert into records (org_id, title, status, visibility, tier) values ('11111111-0000-0000-0000-000000000001','x','published','network',2); perform t('pending: cannot publish a record', false);
 exception when others then perform t('pending: cannot publish a record', true); end $$;
-do $$ begin insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-0000000000c1','diversion_rate',40,current_date-6,current_date,'project_lead',0); perform t('pending: cannot log measurements', false);
+do $$ begin insert into measurements (project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('33333333-0000-0000-0000-0000000000c1','diversion_rate',40,current_date-6,current_date,'student',0); perform t('pending: cannot log measurements', false);
 exception when others then perform t('pending: cannot log measurements', true); end $$;
 do $$ begin insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000c1','identify'); perform t('pending: cannot sign a stage gate', false);
 exception when others then perform t('pending: cannot sign a stage gate', true); end $$;
@@ -729,7 +737,7 @@ reset role;
 update people set created_at = now() - interval '31 days' where id = '22222222-0000-0000-0000-00000000000c';
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000c',false);
 select t('suspended: sees no projects after 30 days without consent', (select count(*) from projects) = 0);
-do $$ begin insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-0000000000c1','Late','implementation_team'); perform t('suspended: cannot write', false);
+do $$ begin insert into tasks (project_id, title, owner_role) values ('33333333-0000-0000-0000-0000000000c1','Late','student'); perform t('suspended: cannot write', false);
 exception when others then perform t('suspended: cannot write', true); end $$;
 do $$ begin perform extend_draft_access('22222222-0000-0000-0000-00000000000c', 30); perform t('a student cannot extend their own draft time', false);
 exception when others then perform t('a student cannot extend their own draft time', true); end $$;
@@ -807,7 +815,7 @@ set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000
 select t('join: the school''s teacher sees the request', (select count(*) from pending_join_requests('11111111-0000-0000-0000-000000000001') where display_name = 'Nia Student') = 1);
 select t('join: confirming moves the draft project into the school', (select decide_join_request((select id from join_requests where status = 'requested' limit 1), true)) = 1);
 reset role;
-select t('join: the student now holds a team seat', (select count(*) from role_assignments r join people p on p.id = r.person_id where p.email = 'nia.student@x.org' and r.org_id = '11111111-0000-0000-0000-000000000001' and r.role = 'implementation_team') = 1);
+select t('join: the student now holds a student seat', (select count(*) from role_assignments r join people p on p.id = r.person_id where p.email = 'nia.student@x.org' and r.org_id = '11111111-0000-0000-0000-000000000001' and r.role = 'student') = 1);
 select t('join: the empty workspace is gone', (select count(*) from role_assignments r join organisations o on o.id = r.org_id join people p on p.id = r.person_id where p.email = 'nia.student@x.org' and o.org_type = 'independent') = 0);
 set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a1',false);
 select t('join: the student sees the school''s projects, including their own', (select count(*) from projects where id = '33333333-0000-0000-0000-0000000000f1') = 1);
@@ -930,4 +938,42 @@ select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5'
 select restore_student((select id from people where email = 'indy.minor@x.org'));
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000b1',false);
 select t('remove: a restored student can work again', public.working_person_id() is not null);
+reset role;
+
+-- ---------------------------------------------------------------- Simplified roles (November 2026)
+-- Ekoa Admins -> School Admins (faculty_liaison) -> Ekoa Representative (a student) -> students.
+select t('roles: the old roles are gone', not exists (select 1 from role_assignments where role not in ('student', 'ekoa_rep', 'faculty_liaison', 'auditor', 'steward')));
+do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000b','11111111-0000-0000-0000-000000000001','project_lead'); perform t('roles: Project Lead can no longer be given', false);
+exception when others then perform t('roles: Project Lead can no longer be given', true); end $$;
+do $$ begin insert into role_assignments (person_id, org_id, role) values ('22222222-0000-0000-0000-00000000000a','11111111-0000-0000-0000-000000000001','ekoa_rep'); perform t('roles: a School Admin can never be the Ekoa Representative', false);
+exception when others then perform t('roles: a School Admin can never be the Ekoa Representative', true); end $$;
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
+select set_ekoa_rep((select id from role_assignments where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001'), true);
+select t('roles: an Ekoa Admin appoints a student as Ekoa Representative', (select role = 'ekoa_rep' from role_assignments where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001'));
+do $$ begin perform set_ekoa_rep((select id from role_assignments where person_id = '22222222-0000-0000-0000-00000000000a' and org_id = '11111111-0000-0000-0000-000000000001'), true); perform t('roles: only a student can become the Ekoa Representative', false);
+exception when others then perform t('roles: only a student can become the Ekoa Representative', true); end $$;
+reset role;
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000a',false);
+do $$ begin update role_assignments set role = 'student' where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001'; perform t('roles: a School Admin cannot take the Ekoa Representative role away', false);
+exception when others then perform t('roles: a School Admin cannot take the Ekoa Representative role away', true); end $$;
+reset role;
+select t('roles: the Ekoa Representative keeps one seat at the school', (select count(*) from role_assignments where person_id = '22222222-0000-0000-0000-00000000000b' and org_id = '11111111-0000-0000-0000-000000000001' and status <> 'alumni') = 1);
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000b',false);
+select t('roles: the Ekoa Representative can still work as a student', public.can_write('11111111-0000-0000-0000-000000000001'));
+reset role;
+
+-- Individual projects: the student who leads signs the student gates; any School Admin can sign all of them.
+insert into projects (id, org_id, title, category, scope, lead_person_id, mentor_person_id) values
+ ('33333333-0000-0000-0000-0000000000d1','11111111-0000-0000-0000-000000000001','A solo garden','Food','individual','22222222-0000-0000-0000-00000000000b','22222222-0000-0000-0000-00000000000a');
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000b2',false);
+do $$ begin insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','identify'); perform t('gates: another student cannot sign someone''s individual project', false);
+exception when others then perform t('gates: another student cannot sign someone''s individual project', true); end $$;
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000b',false);
+do $$ begin insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','design'); perform t('gates: a student cannot sign the design gate', false);
+exception when others then perform t('gates: a student cannot sign the design gate', true); end $$;
+insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','identify');
+select t('gates: the student who leads signs identify', (select count(*) from stage_gates where project_id = '33333333-0000-0000-0000-0000000000d1') = 1);
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000a',false);
+insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','design');
+select t('gates: a School Admin signs design', (select count(*) from stage_gates where project_id = '33333333-0000-0000-0000-0000000000d1') = 2);
 reset role;

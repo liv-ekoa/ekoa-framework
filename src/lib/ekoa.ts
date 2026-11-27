@@ -35,7 +35,7 @@ export const STAGES: StageDef[] = [
     name: 'Identify',
     does: 'Schools identify sustainability problems',
     captures: 'Baseline audit and a problem brief',
-    signer: 'project_lead',
+    signer: 'student',
     gate: [
       { key: 'baseline', label: 'Baseline collected on the library protocol (at least 5 school days)', auto: 'baseline' },
       { key: 'problem', label: 'Problem brief written', auto: 'problem' },
@@ -62,13 +62,13 @@ export const STAGES: StageDef[] = [
     name: 'Implement',
     does: 'Projects executed locally',
     captures: 'Approval timings, obstacles and measurements',
-    signer: 'project_lead',
+    signer: 'student',
     gate: [
       { key: 'four_weeks', label: 'At least 4 weeks of measurements logged', auto: 'four_weeks' },
       { key: 'approval_log', label: 'Approval log complete', auto: 'approval_log' },
       { key: 'obstacles', label: 'Obstacles logged, or "none" stated', auto: 'obstacles_or_none' },
       { key: 'actuals', label: 'Actual spend recorded against every budget line', auto: 'actuals' },
-      { key: 'successor', label: 'Next Project Lead named, so the work survives graduation', auto: 'successor' },
+      { key: 'successor', label: 'Next student named to carry the project on, so the work survives graduation', auto: 'successor' },
     ],
   },
   {
@@ -122,26 +122,31 @@ export const nextStage = (k: StageKey): StageKey | null => {
 };
 
 export const ROLES: Record<RoleKey, { label: string; short: string; adult: boolean; description: string }> = {
-  project_lead: { label: 'Project Lead', short: 'Lead', adult: false, description: 'The student who runs sustainability work at the school. Use your school’s own title: Sustainability Head, Eco Club President or a council member. Co-leads are fine.' },
-  board_member: { label: 'Board member', short: 'Board', adult: false, description: 'An optional seat on a student sustainability board, for schools that have one.' },
-  implementation_team: { label: 'Implementation Team', short: 'Team', adult: false, description: 'Delivers tasks and logs measurements on a project.' },
-  ekoa_rep: { label: 'Ekoa Representative', short: 'Ekoa Rep', adult: false, description: 'Links the school to circles, twins and other schools. At a small school the Project Lead can do this too.' },
-  faculty_liaison: { label: 'Faculty Liaison', short: 'Liaison', adult: true, description: 'Any teacher. The one adult every school needs: owns the workspace, verifies data, can sign every stage and oversees safeguarding.' },
-  approver: { label: 'Approver', short: 'Approver', adult: true, description: 'A decision-maker in the school governance chain.' },
+  student: { label: 'Student', short: 'Student', adult: false, description: 'Every student joins as an independent student. You start, run and publish your own projects; a School Admin at your school verifies them.' },
+  ekoa_rep: { label: 'Ekoa Representative', short: 'Ekoa Rep', adult: false, description: 'Always a student, appointed personally by the Ekoa Admins. The first point of contact at the school for any student or teacher.' },
+  faculty_liaison: { label: 'School Admin', short: 'School Admin', adult: true, description: 'A teacher who runs the school’s Ekoa account. One or two per school: they oversee students and verify their projects, data and records.' },
   auditor: { label: 'Peer Auditor', short: 'Auditor', adult: false, description: 'Audits other schools’ records for tier T3. Only members of an Ekoa audit school hold this role.' },
-  steward: { label: 'Ekoa Admin', short: 'Admin', adult: true, description: 'Runs the network: schools, roles, policies, moderation, safeguarding and peer audits.' },
-  partner: { label: 'Partner', short: 'Partner', adult: true, description: 'NGO or institution that mentors in groups and verifies outcomes.' },
-  alumni: { label: 'Alumni', short: 'Alumni', adult: false, description: 'Former team member with read access.' },
+  steward: { label: 'Ekoa Admin', short: 'Admin', adult: true, description: 'Runs the network: schools, School Admins, Ekoa Representatives, policies, moderation, safeguarding and peer audits.' },
 };
 
-/** The minimum a school needs to start: one teacher and one student. Everything else is optional. */
-export const MINIMUM_TEAM: RoleKey[] = ['faculty_liaison', 'project_lead'];
+/** The structure, top to bottom. */
+export const HIERARCHY: RoleKey[] = ['steward', 'faculty_liaison', 'ekoa_rep', 'student'];
+
+/** The minimum a school needs to start: one teacher (School Admin) and one student. */
+export const MINIMUM_TEAM: RoleKey[] = ['faculty_liaison', 'student'];
+
+/** How a role reads on screen. Older saved data may still name a retired role, which reads as Student. */
+export const roleLabel = (k: string | null | undefined) => (k && k in ROLES ? ROLES[k as RoleKey].label : 'Student');
 
 /** How a person's role reads on screen: their school's own title first, then the Ekoa role. */
 export const roleTitle = (r: { role: RoleKey; local_title?: string | null }) =>
-  r.local_title?.trim() ? `${r.local_title.trim()} (${ROLES[r.role].label})` : ROLES[r.role].label;
+  r.local_title?.trim() ? `${r.local_title.trim()} (${roleLabel(r.role)})` : roleLabel(r.role);
 
-export const STUDENT_ROLES: RoleKey[] = ['project_lead', 'board_member', 'implementation_team', 'ekoa_rep'];
+/** Students, including the Ekoa Representative. */
+export const STUDENT_ROLES: RoleKey[] = ['student', 'ekoa_rep'];
+
+/** Everyone who works in a school's workspace: students, the Ekoa Representative and School Admins. */
+export const MEMBER_ROLES: RoleKey[] = ['student', 'ekoa_rep', 'faculty_liaison'];
 
 export const OUTCOMES: Record<OutcomeClass, { label: string; tone: 'leaf' | 'clay' | 'lesson' | 'mute'; blurb: string }> = {
   worked: { label: 'Worked', tone: 'leaf', blurb: 'Met or beat its target.' },
@@ -156,9 +161,9 @@ export const isLiveRecord = (r: { outcome_class: OutcomeClass }) => r.outcome_cl
 export const TIERS: Record<Tier, { label: string; who: string }> = {
   0: { label: 'T0 Self-reported', who: 'Entered by students' },
   1: { label: 'T1 Evidence attached', who: 'Photo or file attached' },
-  2: { label: 'T2 Faculty-verified', who: 'Checked by the faculty liaison' },
+  2: { label: 'T2 Faculty-verified', who: 'Checked by a School Admin (a teacher at the school)' },
   3: { label: 'T3 Peer-audited', who: 'Audited by an Ekoa audit school: Shiv Nadar School, Faridabad or Green School, Bali' },
-  4: { label: 'T4 Partner-verified', who: 'Verified by a partner or third party' },
+  4: { label: 'T4 Partner-verified', who: 'Verified by a partner or third party, confirmed by the Ekoa Admins' },
 };
 
 export const OBSTACLE_TAXONOMY: { key: string; label: string; examples: string[] }[] = [
@@ -395,12 +400,12 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Which waste stream is largest, and where does it come from?',
     metrics: ['waste_per_student', 'diversion_rate'],
     tasks: [
-      { title: 'Borrow or buy a hanging scale (50 kg)', owner: 'implementation_team' },
-      { title: 'Agree weighing point with housekeeping staff', owner: 'project_lead' },
-      { title: 'Weigh each stream daily for 5 school days', owner: 'implementation_team' },
-      { title: 'Enter totals and photos of the bins', owner: 'implementation_team' },
+      { title: 'Borrow or buy a hanging scale (50 kg)', owner: 'student' },
+      { title: 'Agree weighing point with housekeeping staff', owner: 'student' },
+      { title: 'Weigh each stream daily for 5 school days', owner: 'student' },
+      { title: 'Enter totals and photos of the bins', owner: 'student' },
     ],
-    monitoring: [{ metric_code: 'waste_per_student', who: 'implementation_team', frequency: 'Daily for 5 days' }],
+    monitoring: [{ metric_code: 'waste_per_student', who: 'student', frequency: 'Daily for 5 days' }],
     risks: [{ text: 'Housekeeping empties bins before weighing', mitigation: 'Agree a fixed weighing time with staff' }],
     phase: 'pilot',
   },
@@ -412,12 +417,12 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Where do mixed bins make recycling or composting impossible?',
     metrics: ['segregation_accuracy', 'diversion_rate'],
     tasks: [
-      { title: 'Map bin stations on a school plan', owner: 'implementation_team' },
-      { title: 'Design signage with pictures, not words', owner: 'implementation_team' },
-      { title: 'Brief class monitors in assembly', owner: 'project_lead' },
-      { title: 'Run weekly unannounced spot audits', owner: 'implementation_team' },
+      { title: 'Map bin stations on a school plan', owner: 'student' },
+      { title: 'Design signage with pictures, not words', owner: 'student' },
+      { title: 'Brief class monitors in assembly', owner: 'student' },
+      { title: 'Run weekly unannounced spot audits', owner: 'student' },
     ],
-    monitoring: [{ metric_code: 'segregation_accuracy', who: 'implementation_team', frequency: 'Weekly' }],
+    monitoring: [{ metric_code: 'segregation_accuracy', who: 'student', frequency: 'Weekly' }],
     risks: [{ text: 'Contractor re-mixes sorted waste', mitigation: 'Check contract terms; ask for separate collection' }],
     phase: 'pilot',
   },
@@ -429,14 +434,14 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'How much canteen food waste goes to landfill, and could it be composted on site?',
     metrics: ['diversion_rate', 'compost_contamination', 'canteen_waste_per_meal'],
     tasks: [
-      { title: 'Choose a compost method that fits the space (pit, drum or vermicompost)', owner: 'implementation_team' },
-      { title: 'Agree a daily handover from canteen staff', owner: 'project_lead' },
-      { title: 'Set a contamination sampling rota', owner: 'implementation_team' },
+      { title: 'Choose a compost method that fits the space (pit, drum or vermicompost)', owner: 'student' },
+      { title: 'Agree a daily handover from canteen staff', owner: 'student' },
+      { title: 'Set a contamination sampling rota', owner: 'student' },
       { title: 'Show weekly results on the corridor screen', owner: 'ekoa_rep' },
     ],
     monitoring: [
-      { metric_code: 'compost_contamination', who: 'implementation_team', frequency: 'Fortnightly' },
-      { metric_code: 'diversion_rate', who: 'implementation_team', frequency: 'Weekly' },
+      { metric_code: 'compost_contamination', who: 'student', frequency: 'Fortnightly' },
+      { metric_code: 'diversion_rate', who: 'student', frequency: 'Weekly' },
     ],
     risks: [
       { text: 'Contamination above 30% ruins the compost', mitigation: 'Sampling rota and visible feedback to classes' },
@@ -452,11 +457,11 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Which single-use plastic items appear most, and who buys them?',
     metrics: ['single_use_plastic'],
     tasks: [
-      { title: 'Count items for one full week', owner: 'implementation_team' },
-      { title: 'Meet canteen vendor about alternatives', owner: 'project_lead' },
-      { title: 'Draft event guidelines for organisers', owner: 'board_member' },
+      { title: 'Count items for one full week', owner: 'student' },
+      { title: 'Meet canteen vendor about alternatives', owner: 'student' },
+      { title: 'Draft event guidelines for organisers', owner: 'student' },
     ],
-    monitoring: [{ metric_code: 'single_use_plastic', who: 'implementation_team', frequency: 'Weekly' }],
+    monitoring: [{ metric_code: 'single_use_plastic', who: 'student', frequency: 'Weekly' }],
     risks: [{ text: 'Vendor contract specifies packaged items', mitigation: 'Raise it before the contract renewal date' }],
     phase: 'pilot',
   },
@@ -468,12 +473,12 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Do students ever see how much energy the school uses?',
     metrics: ['energy_per_student', 'renewable_share'],
     tasks: [
-      { title: 'Find the main meter and any solar inverter', owner: 'implementation_team' },
-      { title: 'Set the monthly reading rota', owner: 'project_lead' },
+      { title: 'Find the main meter and any solar inverter', owner: 'student' },
+      { title: 'Set the monthly reading rota', owner: 'student' },
       { title: 'Put the kiosk view on a corridor screen', owner: 'ekoa_rep' },
     ],
-    monitoring: [{ metric_code: 'energy_per_student', who: 'implementation_team', frequency: 'Monthly' }],
-    risks: [{ text: 'Meter not accessible to students', mitigation: 'Faculty liaison takes the reading with a student present' }],
+    monitoring: [{ metric_code: 'energy_per_student', who: 'student', frequency: 'Monthly' }],
+    risks: [{ text: 'Meter not accessible to students', mitigation: 'A School Admin takes the reading with a student present' }],
     phase: 'phase2',
   },
   {
@@ -484,10 +489,10 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Where does the school lose the most water?',
     metrics: ['water_per_student'],
     tasks: [
-      { title: 'Locate meters and tanks', owner: 'implementation_team' },
-      { title: 'Run a leak walk with the estate manager', owner: 'project_lead' },
+      { title: 'Locate meters and tanks', owner: 'student' },
+      { title: 'Run a leak walk with the estate manager', owner: 'student' },
     ],
-    monitoring: [{ metric_code: 'water_per_student', who: 'implementation_team', frequency: 'Weekly' }],
+    monitoring: [{ metric_code: 'water_per_student', who: 'student', frequency: 'Weekly' }],
     risks: [{ text: 'Tanker deliveries distort readings', mitigation: 'Log deliveries separately' }],
     phase: 'phase2',
   },
@@ -499,11 +504,11 @@ export const TEMPLATES: ProjectTemplate[] = [
     problemPrompt: 'Which school rule or gap keeps sustainability work from lasting?',
     metrics: ['participation'],
     tasks: [
-      { title: 'Draft the policy in the Policy Builder', owner: 'project_lead' },
-      { title: 'Collect feedback from the student council', owner: 'board_member' },
-      { title: 'Submit through the governance pathway', owner: 'project_lead' },
+      { title: 'Draft the policy in the Policy Builder', owner: 'student' },
+      { title: 'Collect feedback from the student council', owner: 'student' },
+      { title: 'Submit through the governance pathway', owner: 'student' },
     ],
-    monitoring: [{ metric_code: 'participation', who: 'board_member', frequency: 'Monthly' }],
+    monitoring: [{ metric_code: 'participation', who: 'student', frequency: 'Monthly' }],
     risks: [{ text: 'Policy stalls with management', mitigation: 'Brief the principal before formal submission' }],
     phase: 'phase2',
   },

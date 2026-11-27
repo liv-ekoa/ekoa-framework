@@ -8,6 +8,7 @@ import { fmtDate } from '@/lib/format';
 import type { Policy, PolicySection } from '@/lib/types';
 import { Badge, Button, ErrorNote, Field, Input, Loading, Modal, Notice, Panel, Textarea, cx } from '@/components/ui';
 import { PolicyLinks } from '@/components/PolicyLinks';
+import { STUDENT_ROLES } from '@/lib/ekoa';
 
 const FLOW: Policy['status'][] = ['draft', 'internal_review', 'approved', 'adopted'];
 const LABEL: Record<Policy['status'], string> = { draft: 'Draft', internal_review: 'Internal review', approved: 'Approved', adopted: 'Adopted', amended: 'Adopted and amended' };
@@ -39,10 +40,10 @@ export default function PolicyEditor() {
   const act = useAction();
   useEffect(() => { if (data) setP(data.p); }, [data]);
   if (!p || !data) return <Loading />;
-  const canAdvance = auth.isSteward || auth.has(['faculty_liaison', 'approver'], p.org_id);
+  const canAdvance = auth.isSteward || auth.has('faculty_liaison', p.org_id);
   const adopted = p.status === 'adopted' || p.status === 'amended';
   // Adopted policies are public, so only adults change them. Every student can work on a draft.
-  const canEdit = adopted ? canAdvance : canAdvance || auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep'], p.org_id);
+  const canEdit = adopted ? canAdvance : canAdvance || auth.has(STUDENT_ROLES, p.org_id);
   const dirty = JSON.stringify(p.sections) !== JSON.stringify(data.p.sections) || p.title !== data.p.title;
   const setSection = (i: number, patch: Partial<PolicySection>) => setP({ ...p, sections: p.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const move = (i: number, d: number) => {
@@ -134,11 +135,11 @@ export default function PolicyEditor() {
           )}
           {!adopted && (
             <Panel title="Move it forward">
-              <p className="text-sm text-ink-soft">Policies go through the same approval chain as proposals. The faculty liaison records each stage.</p>
+              <p className="text-sm text-ink-soft">Policies go through the same approval chain as proposals. A School Admin records each stage.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {FLOW.slice(idx + 1, idx + 2).map((s) => <Button key={s} disabled={!canAdvance || dirty} busy={act.busy} onClick={() => advance(s)}>Mark as {LABEL[s].toLowerCase()}</Button>)}
               </div>
-              {!canAdvance && <p className="mt-2 text-xs text-ink-mute">Only the faculty liaison or an approver can change the status.</p>}
+              {!canAdvance && <p className="mt-2 text-xs text-ink-mute">Only a School Admin can change the status.</p>}
               {dirty && canAdvance && <p className="mt-2 text-xs text-ink-mute">Save your changes first.</p>}
               <p className="mt-3 text-xs text-ink-mute">When the policy is adopted it is published in the public Policy library, where any school can read and copy it. Drafts stay private to your school.</p>
             </Panel>

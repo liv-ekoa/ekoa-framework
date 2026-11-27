@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useData } from '@/lib/hooks';
 import { loadSchool, schoolAlerts } from '@/lib/bundle';
 import * as api from '@/lib/api';
-import { ROLES, STAGES, metricByCode } from '@/lib/ekoa';
+import { metricByCode, roleLabel, ROLES, STAGES } from '@/lib/ekoa';
 import { seriesFor, formatMetric, completeness } from '@/lib/metrics';
 import { fmtDateTime, plural, relative, daysBetween } from '@/lib/format';
 import { StageRing } from '@/components/Logo';
@@ -16,7 +16,6 @@ import type { RoleKey } from '@/lib/types';
 export default function Dashboard() {
   const auth = useAuth();
   if (auth.isSteward) return <StewardDashboard />;
-  if (auth.isPartner) return <PartnerDashboard />;
   return <SchoolDashboard />;
 }
 
@@ -74,7 +73,7 @@ function SchoolDashboard() {
   const alerts = schoolAlerts(s, { isLiaison, personId: auth.person?.id });
   if (data.openFlags.length) alerts.unshift({ tone: data.openFlags.some((f) => f.reason === 'self_harm') ? 'alert' : 'clay', text: `${data.openFlags.length} ${data.openFlags.length === 1 ? 'post or photo was' : 'posts or photos were'} hidden for safety and ${data.openFlags.length === 1 ? 'needs' : 'need'} your decision.`, to: '/app/school?tab=safety' });
   const myRoles = auth.roles.filter((r) => r.org_id === orgId && r.status === 'active').map((r) => r.role as RoleKey);
-  const myTasks = s.tasks.filter((t) => t.status !== 'done' && (myRoles.includes(t.owner_role) || (myRoles.includes('project_lead') && t.owner_role === 'board_member')));
+  const myTasks = s.tasks.filter((t) => t.status !== 'done' && (myRoles.includes(t.owner_role) || (myRoles.includes('ekoa_rep') && t.owner_role === 'student')));
   const active = s.projects.filter((p) => p.status === 'active' || p.status === 'stalled');
   const recentThreads = data.threads.filter((t) => t.kind === 'circle').slice(0, 3);
   const incoming = auth.roles.find((r) => r.org_id === orgId && r.status === 'incoming');
@@ -93,7 +92,7 @@ function SchoolDashboard() {
 
       {incoming && (
         <div className="rounded-panel border border-sky/30 bg-sky-100 p-5">
-          <p className="font-display text-lg font-semibold">You take over as {ROLES[incoming.role].label} on {new Date(incoming.term_start).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.</p>
+          <p className="font-display text-lg font-semibold">You take over as {roleLabel(incoming.role)} on {new Date(incoming.term_start).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.</p>
           <p className="mt-1 text-sm text-ink-soft">You have shadow access until then. Read the handover packet and add your questions.</p>
           <LinkButton to="/app/handover" variant="ghost" size="sm" className="mt-3">Open the handover packet</LinkButton>
         </div>
@@ -263,21 +262,3 @@ function StewardDashboard() {
   );
 }
 
-function PartnerDashboard() {
-  const auth = useAuth();
-  const { data } = useData(async () => {
-    const [vs, threads] = await Promise.all([api.listVerifications(), api.listThreads()]);
-    return { vs: vs.filter((v) => v.verifier_org === auth.activeOrg?.id && v.status !== 'verified' && v.status !== 'declined'), threads: threads.filter((t) => t.kind === 'partner_request') };
-  }, [auth.activeOrg?.id]);
-  if (!data) return <Loading />;
-  return (
-    <div className="space-y-6">
-      <PageHeader title={<Greeting />} lead={`${auth.activeOrg?.name}. Partners help in group spaces and verify outcomes.`} actions={<LinkButton to="/app/partner" variant="dark">Open partner desk</LinkButton>} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link to="/app/partner" className="rounded-panel border border-paper-line bg-white p-5 hover:border-ink/40"><p className="text-sm text-ink-mute">Verification requests waiting</p><p className="font-display text-3xl font-bold">{data.vs.length}</p></Link>
-        <Link to="/app/network?tab=requests" className="rounded-panel border border-paper-line bg-white p-5 hover:border-ink/40"><p className="text-sm text-ink-mute">Open school requests</p><p className="font-display text-3xl font-bold">{data.threads.filter((t) => t.status === 'open').length}</p></Link>
-      </div>
-      <Upcoming />
-    </div>
-  );
-}

@@ -1,4 +1,4 @@
-import { STAGES, type GateItem } from './ekoa';
+import { STAGES, STUDENT_ROLES, type GateItem } from './ekoa';
 import type { ProjectBundle } from './bundle';
 import type { RoleKey, StageKey } from './types';
 
@@ -70,13 +70,11 @@ export function evaluateGate(stage: StageKey, b: ProjectBundle, manual: Record<s
         break;
       }
       case 'successor': {
-        const lead = b.roles.filter((r) => r.role === 'project_lead');
-        const incoming = lead.some((r) => r.status === 'incoming');
-        const handedOver = b.handovers.some((h) => h.role === 'project_lead' && !!h.to_person_id);
-        const coLeads = lead.filter((r) => r.status === 'active' || r.status === 'outgoing').length >= 2;
+        const incoming = b.roles.some((r) => r.status === 'incoming' && STUDENT_ROLES.includes(r.role));
+        const handedOver = b.handovers.some((h) => !!h.to_person_id);
         // A student who names a successor when starting (or later) has already planned the handover.
-        ok = incoming || handedOver || coLeads || !!b.project.successor_person_id;
-        hint = 'Name who carries the project on (on the Home page), add an incoming Project Lead under My School, start a handover packet, or name a co-lead.';
+        ok = incoming || handedOver || !!b.project.successor_person_id;
+        hint = 'Name the student who carries the project on (on the Home page), or start a handover packet.';
         break;
       }
       case 'shared':
@@ -96,7 +94,7 @@ export function evaluateGate(stage: StageKey, b: ProjectBundle, manual: Record<s
       case 'tier2': {
         const share = nonBase.length ? nonBase.filter((m) => m.tier >= 2).length / nonBase.length : 0;
         ok = share >= 0.7;
-        hint = `${Math.round(share * 100)}% of measurements are T2 or higher; 70% is needed. Ask your faculty liaison to verify.`;
+        hint = `${Math.round(share * 100)}% of measurements are T2 or higher; 70% is needed. Ask a School Admin to verify.`;
         break;
       }
       case 'outcome_class':
@@ -115,8 +113,11 @@ export function evaluateGate(stage: StageKey, b: ProjectBundle, manual: Record<s
   });
 }
 
-export function canSign(stage: StageKey, has: (r: RoleKey | RoleKey[], orgId?: string) => boolean, orgId: string) {
+/** Mirrors guard_stage_gate: a School Admin signs any gate; on an individual project only the student who leads it signs the student gates. */
+export function canSign(stage: StageKey, has: (r: RoleKey | RoleKey[], orgId?: string) => boolean, orgId: string, project?: { scope: string; lead_person_id: string | null }, me?: string) {
   const def = STAGES.find((s) => s.key === stage)!;
   if (def.signer === 'automatic') return false;
-  return has([def.signer, 'faculty_liaison'], orgId);
+  if (has('faculty_liaison', orgId)) return true;
+  if (def.signer === 'student') return has(STUDENT_ROLES, orgId) && !(project?.scope === 'individual' && project.lead_person_id !== me);
+  return has(def.signer, orgId);
 }

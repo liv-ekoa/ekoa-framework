@@ -84,6 +84,7 @@ export default function Welcome() {
       {kind === 'student' ? (
         <>
           <Field label="Your age" id="w-age"><Select id="w-age" value={age} onChange={(e) => setAge(e.target.value as Person['age_band'])}><option value="13-15">13 to 15</option><option value="16-17">16 to 17</option><option value="18+">18 or over</option></Select></Field>
+          <p className="text-sm text-ink-soft">You join as an independent student: your projects are your own, under your name. One or two teachers at your school (the School Admins) verify them.</p>
           {age !== '18+' && <Notice tone="sky">You can start straight away. A guardian will be asked for consent, and some things (publishing, photos of people, messaging other schools) unlock when they give it.</Notice>}
           {SchoolStep}
         </>
@@ -95,7 +96,7 @@ export default function Welcome() {
             <Field label="City" id="w-sci"><Input id="w-sci" value={school.city} onChange={(e) => setSchool({ ...school, city: e.target.value })} /></Field>
           </div>
           <Checkbox checked={school.adult} onChange={(v) => setSchool({ ...school, adult: v })} label="I am 18 or over and work at this school" />
-          <Notice tone="sky">Your school starts unverified. An Ekoa steward will check it. Meanwhile you get a join code to share, and students you confirm can start working.</Notice>
+          <Notice tone="sky">You become this school’s School Admin; you can add one more teacher later. Your school starts unverified. The Ekoa Admins will check it. Meanwhile you get a join code to share, and students you confirm can start working.</Notice>
         </>
       )}
       <ErrorNote>{act.error}</ErrorNote>

@@ -7,17 +7,8 @@ export type OrgType = 'school' | 'partner' | 'ekoa' | 'independent';
 export type AgeBand = '13-15' | '16-17' | '18+';
 export type ConsentStatus = 'not_needed' | 'pending' | 'granted' | 'withdrawn';
 
-export type RoleKey =
-  | 'project_lead'
-  | 'board_member'
-  | 'implementation_team'
-  | 'ekoa_rep'
-  | 'faculty_liaison'
-  | 'approver'
-  | 'auditor'
-  | 'steward'
-  | 'partner'
-  | 'alumni';
+/** student = independent student; ekoa_rep = Ekoa Representative; faculty_liaison = School Admin; steward = Ekoa Admin. */
+export type RoleKey = 'student' | 'ekoa_rep' | 'faculty_liaison' | 'auditor' | 'steward';
 
 export type TermStatus = 'incoming' | 'active' | 'outgoing' | 'alumni';
 
@@ -533,7 +524,7 @@ export interface Application {
   lead_plan: string;
   status: 'new' | 'contacted' | 'call_booked' | 'agreement_sent' | 'onboarded' | 'declined';
   notes: string;
-  /** school: a school registering; students: a school's liaison sending more student emails. */
+  /** school: a school registering; students: a School Admin sending more student emails. */
   kind?: 'school' | 'students' | 'other';
   /** The school, once it exists on Ekoa. */
   org_id?: UUID | null;

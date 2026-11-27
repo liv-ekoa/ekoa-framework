@@ -33,7 +33,7 @@ export function RecordTab({ b, canEdit, onChange }: { b: ProjectBundle; canEdit:
             const r = await api.saveRecord({
               ...d, org_id: b.project.org_id, project_id: b.project.id, outcome_class: 'too_early', tier: 0, status: 'draft', visibility: 'school', anonymised: false,
               context: { ...b.org.context_profile!, country: b.org.country, city: b.org.city, descriptor: b.org.anonymised_label ?? '' },
-              materials: [], contributors: ['Project Lead', 'Implementation Team', 'Faculty Liaison'],
+              materials: [], contributors: ['Students', 'School Admin'],
             });
             nav(`/app/records/${r.id}/edit`);
           })}>
@@ -57,7 +57,7 @@ export function RecordTab({ b, canEdit, onChange }: { b: ProjectBundle; canEdit:
       <div className="space-y-3">
         <RecordTag r={r} href={`/app/library/${r.id}`} schoolName={b.org.name} />
         <p className="text-sm text-ink-mute">
-          {r.status === 'published' ? `Published to the ${r.visibility === 'public' ? 'public library' : 'network'} on ${fmtDate(r.published_at)}.` : r.status === 'in_review' ? 'Waiting for the faculty liaison to review.' : 'Draft, visible to your school only.'} {OUTCOMES[r.outcome_class].label}. {TIERS[r.tier].label}.
+          {r.status === 'published' ? `Published to the ${r.visibility === 'public' ? 'public library' : 'network'} on ${fmtDate(r.published_at)}.` : r.status === 'in_review' ? 'Waiting for a School Admin to review.' : 'Draft, visible to your school only.'} {OUTCOMES[r.outcome_class].label}. {TIERS[r.tier].label}.
         </p>
         {r.ai_drafted && <Notice tone="sky">Parts of this record were drafted automatically from project data. It stays labelled until a person edits it.</Notice>}
       </div>

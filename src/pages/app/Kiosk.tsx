@@ -41,7 +41,7 @@ export default function Kiosk() {
           </p>
         </div>
       ) : <div className="flex flex-1 items-center"><p className="text-3xl">Numbers appear here once measurements are logged.</p></div>}
-      <p className="text-paper/80">Updated weekly by students. Checked by the faculty liaison.</p>
+      <p className="text-paper/80">Updated weekly by students. Checked by a School Admin.</p>
       <style>{'@keyframes fade{from{opacity:0}to{opacity:1}}'}</style>
     </div>
   );

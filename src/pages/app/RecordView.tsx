@@ -7,6 +7,7 @@ import { useAction, useData } from '@/lib/hooks';
 import { contextDifferences } from '@/lib/context';
 import { RecordDetail } from '@/components/RecordDetail';
 import { Button, Empty, ErrorNote, Field, Input, LinkButton, Loading, Modal, Notice, Textarea } from '@/components/ui';
+import { MEMBER_ROLES } from '@/lib/ekoa';
 
 export default function RecordView() {
   const { id } = useParams();
@@ -29,8 +30,8 @@ export default function RecordView() {
   const org = data.orgs.find((o) => o.id === r.org_id) ?? null;
   const mine = auth.orgs.some((o) => o.id === r.org_id);
   const inSchool = auth.activeOrg?.org_type === 'school';
-  const canAdapt = inSchool && !mine && auth.has(['project_lead', 'board_member', 'ekoa_rep', 'faculty_liaison']);
-  const canEdit = mine && auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison'], r.org_id);
+  const canAdapt = inSchool && !mine && auth.has(MEMBER_ROLES);
+  const canEdit = mine && auth.has(MEMBER_ROLES, r.org_id);
 
   const openAdapt = () => {
     const mineCtx = auth.activeOrg?.context_profile;
@@ -72,7 +73,7 @@ export default function RecordView() {
 
       <Modal open={intro} onClose={() => setIntro(false)} title="Ask for an introduction">
         <div className="space-y-4">
-          <p className="text-ink-soft">This opens a moderated thread between the Ekoa Representatives of both schools. Both faculty liaisons and the Ekoa admins can see it. Never share phone numbers or social handles.</p>
+          <p className="text-ink-soft">This opens a moderated thread between the Ekoa Representatives of both schools. Both School Admins and the Ekoa admins can see it. Never share phone numbers or social handles.</p>
           <Field label="Your question for the other school" id="in-m"><Textarea id="in-m" rows={4} value={introMsg} onChange={(e) => setIntroMsg(e.target.value)} /></Field>
           <ErrorNote>{act.error}</ErrorNote>
           <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => {

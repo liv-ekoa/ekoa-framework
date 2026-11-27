@@ -89,7 +89,7 @@ export default function Metrics({ embedded = false }: { embedded?: boolean }) {
                   <Button busy={act.busy} disabled={!Object.values(sel).some(Boolean)} onClick={() => act.run(async () => { await verifyMeasurements(Object.keys(sel).filter((k) => sel[k]), 2, auth.person!.id); setSel({}); await reload(); })}>Verify selected as T2</Button>
                   <button className="text-sm font-bold underline" onClick={() => setSel(Object.fromEntries(unverified.map((m) => [m.id, true])))}>Select all</button>
                 </div>
-              ) : <p className="mt-4 text-sm text-ink-mute">Your faculty liaison verifies these against photos and log sheets.</p>}
+              ) : <p className="mt-4 text-sm text-ink-mute">Your School Admin verifies these against photos and log sheets.</p>}
               <ErrorNote>{act.error}</ErrorNote>
             </>
           ) : <p className="text-sm text-ink-mute">Nothing waiting. Every measurement is verified.</p>}
