@@ -113,11 +113,11 @@ export function evaluateGate(stage: StageKey, b: ProjectBundle, manual: Record<s
   });
 }
 
-/** Mirrors guard_stage_gate: a School Admin signs any gate; on an individual project only the student who leads it signs the student gates. */
-export function canSign(stage: StageKey, has: (r: RoleKey | RoleKey[], orgId?: string) => boolean, orgId: string, project?: { scope: string; lead_person_id: string | null }, me?: string) {
+/** Mirrors guard_stage_gate: an Ekoa Admin or School Admin signs any gate; on an individual project only the student who leads it signs the student gates. */
+export function canSign(stage: StageKey, has: (r: RoleKey | RoleKey[], orgId?: string) => boolean, orgId: string, project?: { scope: string; lead_person_id: string | null }, me?: string, isSteward = false) {
   const def = STAGES.find((s) => s.key === stage)!;
   if (def.signer === 'automatic') return false;
-  if (has('faculty_liaison', orgId)) return true;
+  if (isSteward || has('faculty_liaison', orgId)) return true;
   if (def.signer === 'student') return has(STUDENT_ROLES, orgId) && !(project?.scope === 'individual' && project.lead_person_id !== me);
   return has(def.signer, orgId);
 }

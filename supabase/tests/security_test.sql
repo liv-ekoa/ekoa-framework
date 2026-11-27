@@ -976,4 +976,12 @@ select t('gates: the student who leads signs identify', (select count(*) from st
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-00000000000a',false);
 insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','design');
 select t('gates: a School Admin signs design', (select count(*) from stage_gates where project_id = '33333333-0000-0000-0000-0000000000d1') = 2);
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
+insert into stage_gates (project_id, stage) values ('33333333-0000-0000-0000-0000000000d1','implement');
+select t('gates: an Ekoa Admin can sign any gate', (select count(*) from stage_gates where project_id = '33333333-0000-0000-0000-0000000000d1') = 3);
+reset role;
+insert into measurements (id, project_id, metric_code, value, period_start, period_end, entered_role, tier) values ('dddddddd-0000-0000-0000-000000000001','33333333-0000-0000-0000-0000000000d1','diversion_rate',5,current_date-6,current_date,'student',0);
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-0000000000a5',false);
+update measurements set tier = 2 where id = 'dddddddd-0000-0000-0000-000000000001';
+select t('an Ekoa Admin can verify a measurement (T2)', (select tier = 2 from measurements where id = 'dddddddd-0000-0000-0000-000000000001'));
 reset role;

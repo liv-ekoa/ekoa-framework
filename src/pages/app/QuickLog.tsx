@@ -30,7 +30,7 @@ export default function QuickLog() {
   const [pending, setPending] = useState(queued());
   const act = useAction();
   const moments = useMoments();
-  const isLiaison = auth.has('faculty_liaison');
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison');
 
   useEffect(() => {
     const go = () => void flush().then(() => setPending(queued()));

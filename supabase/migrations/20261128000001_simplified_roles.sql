@@ -134,7 +134,7 @@ create policy approvals_update on public.approval_events for update to authentic
 
 -- ---------------------------------------------------------------- Stage gates
 -- Students sign Identify and Implement (on an individual project, the student who leads it).
--- The School Admin signs Design and Measure, and can sign any gate. Collaborate is the Ekoa
+-- The School Admin signs Design and Measure, and can sign any gate, as can the Ekoa Admins. Collaborate is the Ekoa
 -- Representative's, or the School Admin's.
 create or replace function public.guard_stage_gate() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -147,7 +147,7 @@ declare
 begin
   if public.is_admin_context() then return new; end if;
   if signer is null then raise exception 'The % stage has no manual gate', new.stage; end if;
-  if not public.has_role(org, array['faculty_liaison']) then
+  if not (public.has_role(org, array['faculty_liaison']) or public.is_steward()) then
     if signer = 'faculty_liaison' then
       raise exception 'Only a School Admin can sign the % gate', new.stage;
     elsif signer = 'ekoa_rep' and not public.has_role(org, array['ekoa_rep']) then
@@ -167,6 +167,10 @@ begin
   return new;
 end $$;
 revoke execute on function public.guard_stage_gate() from public, anon, authenticated;
+
+-- Ekoa Admins can do what a School Admin does: sign any gate and verify measurements at any school.
+create policy stage_gates_admin_insert on public.stage_gates for insert to authenticated with check (public.is_steward());
+create policy measurements_admin_update on public.measurements for update to authenticated using (public.is_steward());
 
 -- ---------------------------------------------------------------- Verification by the School Admin
 create or replace function public.guard_measurement() returns trigger

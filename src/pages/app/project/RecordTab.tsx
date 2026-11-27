@@ -15,7 +15,7 @@ export function RecordTab({ b, canEdit, onChange }: { b: ProjectBundle; canEdit:
   const auth = useAuth();
   const nav = useNavigate();
   const act = useAction();
-  const isLiaison = auth.has('faculty_liaison', b.project.org_id);
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison', b.project.org_id);
   const { data } = useData(async () => {
     const [circles, orgs, verifs] = await Promise.all([api.listCircles(), api.listOrgs(), api.listVerifications()]);
     return { circles, orgs, verifs };

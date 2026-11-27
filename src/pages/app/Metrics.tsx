@@ -22,7 +22,7 @@ export default function Metrics({ embedded = false }: { embedded?: boolean }) {
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const act = useAction();
   if (!data) return <Loading />;
-  const isLiaison = auth.has('faculty_liaison');
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison');
   const active = data.projects.filter((p) => p.status === 'active' && data.targets.some((t) => t.project_id === p.id));
   const unverified = data.measurements.filter((m) => m.tier < 2 && !m.is_baseline);
   const projName = (id: string) => data.projects.find((p) => p.id === id)?.title ?? '';

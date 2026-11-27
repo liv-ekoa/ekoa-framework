@@ -22,7 +22,7 @@ export function GatePanel({ b, stage, onChange, people }: { b: ProjectBundle; st
   const isCurrent = si === ci;
   const future = si > ci;
   const mayActOnProject = b.project.status === 'active';
-  const allowed = canSign(stage, auth.has, b.project.org_id, b.project, auth.person?.id);
+  const allowed = canSign(stage, auth.has, b.project.org_id, b.project, auth.person?.id, auth.isSteward);
   const act = useAction();
 
   return (

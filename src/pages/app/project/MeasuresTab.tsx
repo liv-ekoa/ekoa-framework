@@ -12,7 +12,7 @@ import { Badge, Button, Checkbox, Empty, ErrorNote, LinkButton, Meter, Panel, cx
 
 export function MeasuresTab({ b, canEdit, onChange, people }: { b: ProjectBundle; canEdit: boolean; onChange: () => void; people: Record<string, string> }) {
   const auth = useAuth();
-  const isLiaison = auth.has('faculty_liaison', b.project.org_id);
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison', b.project.org_id);
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const act = useAction();
   const comp = completeness(b.project.id, b.measurements, b.project.starts_on);
