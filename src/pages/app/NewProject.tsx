@@ -32,9 +32,8 @@ export default function NewProject() {
   const students = [...new Map((members ?? []).filter((m) => STUDENT_ROLES.includes(m.role.role)).map((m) => [m.person.id, m.person])).values()];
   const isTeacher = auth.has(['faculty_liaison']);
   const leadId = isTeacher && lead ? lead : auth.person!.id;
-  // Every student runs their own project. A shared group project is set up by a School Admin or the Ekoa Representative.
   const canSolo = auth.has(MEMBER_ROLES);
-  const canGroup = auth.has(['faculty_liaison', 'ekoa_rep']);
+  const canGroup = auth.has(MEMBER_ROLES);
   const canCreate = scope === 'individual' ? canSolo : canGroup;
 
   const pick = (t: ProjectTemplate | null) => {
@@ -129,7 +128,7 @@ export default function NewProject() {
             </div>
           )}
           <ErrorNote>{act.error}</ErrorNote>
-          {!canCreate && <p className="text-sm text-ink-mute">{scope === 'school' ? 'Only a School Admin or the Ekoa Representative can start a group project. You can start one on your own.' : 'You need a student role at your school to start a project.'}</p>}
+          {!canCreate && <p className="text-sm text-ink-mute">{scope === 'school' ? 'You need a student role at this school to start a group project.' : 'You need a student role at your school to start a project.'}</p>}
           <Button type="submit" variant="dark" busy={act.busy} disabled={!canCreate} className="w-full">Start project</Button>
         </form>
       </div>
