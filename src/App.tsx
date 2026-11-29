@@ -49,7 +49,6 @@ const AppReports = lazy(() => import('./pages/app/AppReports'));
 const CohortReport = lazy(() => import('./pages/app/CohortReport'));
 const MySchool = lazy(() => import('./pages/app/MySchool'));
 const Steward = lazy(() => import('./pages/app/Steward'));
-const PartnerDesk = lazy(() => import('./pages/app/PartnerDesk'));
 const AuditDesk = lazy(() => import('./pages/app/AuditDesk'));
 const FundingGuide = lazy(() => import('./pages/app/FundingGuide'));
 const Settings = lazy(() => import('./pages/app/Settings'));
@@ -117,7 +116,6 @@ export default function App() {
           <Route path="reports/cohort" element={<CohortReport />} />
           <Route path="school" element={<MySchool />} />
           <Route path="steward" element={<Steward />} />
-          <Route path="partner" element={<PartnerDesk />} />
           <Route path="audit" element={<AuditDesk />} />
           <Route path="funding" element={<FundingGuide />} />
           <Route path="settings" element={<Settings />} />

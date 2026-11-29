@@ -95,7 +95,7 @@ export async function inviteMember(
   return { person, consentToken };
 }
 
-/** Give an existing member another role, e.g. the Project Lead who is also the Ekoa Representative at a small school. */
+/** Give an existing member another role, e.g. a student at an audit school who is also a Peer Auditor. */
 export async function addRole(orgId: UUID, personId: UUID, role: RoleKey, localTitle: string, termEnd: string | null, actor: UUID, startsOn?: string | null) {
   const existing = (await listRolesForOrg(orgId)).find((r) => r.person_id === personId && r.role === role && r.status !== 'alumni');
   if (existing) throw new Error('They already hold this role.');
@@ -509,7 +509,7 @@ export async function createThread(row: Pick<Thread, 'kind' | 'title' | 'circle_
   const t = await must<Thread>(db.from('threads').insert({ org_b: null, ...row, created_by: author.id, created_at: nowIso(), status: 'open' }).select().single()).catch((e: Error) => {
     // Conversations with another school need cross-school consent (a guardian's, for under-18s).
     if (row.kind !== 'circle' && /row-level security|permission/i.test(e.message))
-      throw new Error('Only members cleared for cross-school contact can start a conversation with another school. Ask your faculty liaison to start it.');
+      throw new Error('Only members cleared for cross-school contact can start a conversation with another school. Ask a School Admin to start it.');
     throw e;
   });
   const res = await addPost(t, author, body, meta);
@@ -576,6 +576,12 @@ export async function assignStudent(f: AssignStudent) {
   });
   if (error) throw new Error(error.message);
   return data as UUID;
+}
+
+/** Ekoa admins appoint a student as their school's Ekoa Representative, or end the role. The seat changes in place. */
+export async function setEkoaRep(roleId: UUID, on: boolean) {
+  const { error } = await supabase.rpc('set_ekoa_rep', { p_role: roleId, p_on: on });
+  if (error) throw new Error(error.message);
 }
 
 // ---------------- Campaigns and events ----------------

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
 import { loadProjectBundle } from '@/lib/bundle';
 import { draftRecord } from '@/lib/ai';
-import { CATEGORIES, OBSTACLE_TAXONOMY, OUTCOMES, metricByCode } from '@/lib/ekoa';
+import { CATEGORIES, MEMBER_ROLES, metricByCode, OBSTACLE_TAXONOMY, OUTCOMES } from '@/lib/ekoa';
 import type { ImplementationRecord, OutcomeClass } from '@/lib/types';
 import { Button, Checkbox, ErrorNote, Field, Input, Loading, Notice, PageHeader, Panel, Select, Textarea, cx } from '@/components/ui';
 
@@ -20,7 +20,7 @@ export default function RecordEditor() {
   useEffect(() => { if (data) setR(data); }, [data]);
   if (!r) return <Loading />;
   const set = <K extends keyof ImplementationRecord>(k: K, v: ImplementationRecord[K]) => setR({ ...r, [k]: v });
-  const canEdit = auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison'], r.org_id);
+  const canEdit = auth.has(MEMBER_ROLES, r.org_id);
   if (!canEdit) return <Notice tone="clay">Only members of the school that owns this record can edit it.</Notice>;
 
   const redraft = () => act.run(async () => {
@@ -140,7 +140,7 @@ export default function RecordEditor() {
             <div className="space-y-3">
               <Checkbox checked={r.anonymised} onChange={(v) => set('anonymised', v)} label="Hide our school’s name" hint={`Readers see: ${r.context.descriptor}`} />
               <p className="text-sm text-ink-mute">Contributors are listed by role: {r.contributors.join('; ') || 'none yet'}.</p>
-              <p className="text-sm text-ink-mute">Publishing is done by the faculty liaison from the project’s Record tab.</p>
+              <p className="text-sm text-ink-mute">Publishing is done by a School Admin from the project’s Record tab.</p>
             </div>
           </Panel>
           {r.project_id && <Link to={`/app/projects/${r.project_id}?tab=record`} className="block text-sm font-bold text-ink-mute hover:text-ink">Back to the project</Link>}

@@ -65,7 +65,7 @@ export function EvidenceTab({ b, canEdit, onChange }: { b: ProjectBundle; canEdi
             <Field label="Photo" id="ev-f"><Input id="ev-f" type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
             <Field label="Caption" id="ev-c"><Input id="ev-c" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="For example: compost sample, week 6" /></Field>
             <Checkbox checked={people} onChange={setPeople} label="This photo shows identifiable people" />
-            {people && <Checkbox checked={consent} onChange={setConsent} label="Every person shown has guardian consent for photos" hint="Your faculty liaison can check consent under My School." />}
+            {people && <Checkbox checked={consent} onChange={setConsent} label="Every person shown has guardian consent for photos" hint="Your School Admin can check consent under My School." />}
             <ErrorNote>{act.error}</ErrorNote>
             <Button busy={act.busy} disabled={!file} onClick={() => act.run(async () => {
               setChecking(true);

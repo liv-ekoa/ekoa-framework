@@ -1,5 +1,5 @@
 import * as api from './api';
-import { STAGES, metricByCode } from './ekoa';
+import { ROLES, STAGES, metricByCode } from './ekoa';
 import { seriesFor } from './metrics';
 import type { HandoverPacket, RoleKey, UUID } from './types';
 
@@ -48,13 +48,13 @@ export async function buildSnapshot(orgId: UUID): Promise<HandoverPacket['snapsh
     stalled_approvals: stalled,
     metrics,
     lessons,
-    contacts: (['faculty_liaison', 'ekoa_rep', 'approver'] as RoleKey[]).map((r) => ({ role: r, label: r === 'approver' ? 'Principal' : r === 'ekoa_rep' ? 'Ekoa Representative' : 'Faculty Liaison' })),
+    contacts: (['faculty_liaison', 'ekoa_rep'] as RoleKey[]).map((r) => ({ role: r, label: ROLES[r].label })),
   };
 }
 
 export const HANDOVER_CHECKLIST: { key: string; label: string }[] = [
   { key: 'packet_reviewed', label: 'Incoming lead has read the packet' },
   { key: 'shadow_started', label: 'Shadow access started (incoming can read and comment)' },
-  { key: 'meeting_held', label: 'Handover meeting held with the faculty liaison' },
+  { key: 'meeting_held', label: 'Handover meeting held with a School Admin' },
   { key: 'archive_checked', label: 'Archive checked: every project has its evidence and records' },
 ];

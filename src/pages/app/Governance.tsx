@@ -4,7 +4,7 @@ import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
 import { loadSchool } from '@/lib/bundle';
-import { FX_TO_USD } from '@/lib/ekoa';
+import { FX_TO_USD, MEMBER_ROLES } from '@/lib/ekoa';
 import { fmtDate } from '@/lib/format';
 import { ProposalTimeline } from './project/ApprovalsTab';
 import { Badge, Button, Empty, ErrorNote, Loading, PageHeader, Panel, Tabs } from '@/components/ui';
@@ -24,8 +24,8 @@ export default function Governance() {
   const act = useAction();
   if (!data) return <Loading />;
   const { s } = data;
-  const canDecide = auth.has(['approver', 'faculty_liaison']);
-  const canDraft = auth.isSteward || auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison']);
+  const canDecide = auth.has('faculty_liaison');
+  const canDraft = auth.isSteward || auth.has(MEMBER_ROLES);
   const pending = s.proposals.filter((p) => p.decision === 'pending');
   const myAmendments = data.amendments.filter((a) => data.policies.some((p) => p.id === a.policy_id));
 

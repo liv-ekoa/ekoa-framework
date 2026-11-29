@@ -18,7 +18,7 @@ export default function PrivacyPolicy() {
           <p>We keep what we collect to the minimum the platform needs. We collect:</p>
           <ul>
             <li><strong>Account data</strong> — name, email address, an age band (never a date of birth), and the school or organisation a person belongs to.</li>
-            <li><strong>Invitation and role data</strong> — which school invited someone, their role (for example faculty liaison, project lead, steward), and the start and end of their term.</li>
+            <li><strong>Invitation and role data</strong> — which school invited someone, their role (for example student, Ekoa Representative, School Admin, Ekoa Admin), and the start and end of their term.</li>
             <li><strong>Guardian consent records</strong> — for members under 18, a guardian's name, email and their choices about the account, cross-school circles, photos and whether a name may appear on records.</li>
             <li><strong>Project content</strong> — the project descriptions, plans, budgets, measurements, records, posts and other content students and schools create on the platform.</li>
             <li><strong>Technical data</strong> — the small amount of data needed to run the site, such as IP address, browser type and pages visited, processed automatically by our hosting and content-delivery provider.</li>
@@ -51,8 +51,8 @@ export default function PrivacyPolicy() {
           <h2>6. Who we share data with</h2>
           <p>We do not sell personal data. We share it only in these cases:</p>
           <ul>
-            <li><strong>Within Ekoa</strong> — stewards and safeguarding leads have access to data they need to run and protect the platform.</li>
-            <li><strong>With your school</strong> — a school's faculty liaison can manage the members of their own school and see that school's data. Schools own the data of their own members and projects.</li>
+            <li><strong>Within Ekoa</strong> — Ekoa Admins and safeguarding leads have access to data they need to run and protect the platform.</li>
+            <li><strong>With your school</strong> — School Admins can manage the members of their own school and see that school's data. Schools own the data of their own members and projects.</li>
             <li><strong>With service providers</strong> — we use trusted providers to host and serve the platform. The site runs on Cloudflare's global network, and data is stored with Supabase. These providers act on our instructions and have obligations to protect data.</li>
             <li><strong>Third-party content you choose to load</strong> — the network map loads map tiles from OpenStreetMap only after you press “Load map”; once you do, your IP address and browser details are sent to the OpenStreetMap servers. Some Library records include an embedded video from YouTube (Google). It does not load until you press “Load video”; once you do, YouTube may receive your IP address and set cookies under its own policy. Fonts and images are hosted by us, not by Google or other outside providers.</li>
             <li><strong>With authorities</strong> — where local law requires it, including mandatory reporting of safeguarding concerns, we may share data with schools and authorities. In India, this includes the POCSO Act, 2012.</li>

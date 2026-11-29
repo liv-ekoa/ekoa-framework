@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
 import { loadSchool } from '@/lib/bundle';
 import { buildSnapshot, HANDOVER_CHECKLIST } from '@/lib/handover';
-import { ROLES, STAGES, STUDENT_ROLES, roleTitle } from '@/lib/ekoa';
+import { roleLabel, roleTitle, STAGES, STUDENT_ROLES } from '@/lib/ekoa';
 import { fmtDate, daysUntil } from '@/lib/format';
 import type { HandoverPacket, RoleKey } from '@/lib/types';
 import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Notice, PageHeader, Panel, Select, Textarea, cx } from '@/components/ui';
@@ -34,7 +34,7 @@ export default function Handover() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Handover" lead="Leaders change; the work stays. Packets start eight weeks before a term ends and are signed by the outgoing lead, the incoming lead and the faculty liaison." />
+      <PageHeader title="Handover" lead="Leaders change; the work stays. Packets start eight weeks before a term ends and are signed by the outgoing lead, the incoming lead and a School Admin." />
 
       <Panel title="Terms on the student board" action={continuity !== null && <Badge tone={continuity === 1 ? 'leaf' : 'clay'}>{Math.round(continuity * 100)}% of handovers fully signed</Badge>}>
         <div className="space-y-2.5">
@@ -64,7 +64,7 @@ export default function Handover() {
       </Panel>
 
       {ending.filter((m) => !data.handovers.some((h) => h.from_person_id === m.person.id && h.role === m.role.role)).map((m) => (
-        <Panel key={m.role.id} title={`${m.person.display_name}: ${ROLES[m.role.role].label} term ends ${fmtDate(m.role.term_end)}`}>
+        <Panel key={m.role.id} title={`${m.person.display_name}: ${roleLabel(m.role.role)} term ends ${fmtDate(m.role.term_end)}`}>
           <p className="text-sm text-ink-soft">Start the handover packet now. It is built from live project data, so it is never out of date.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Select aria-label="Successor" value={succ[m.role.id] ?? ''} onChange={(e) => setSucc({ ...succ, [m.role.id]: e.target.value })} className="w-auto">
@@ -84,7 +84,7 @@ export default function Handover() {
 
       {done.length > 0 && (
         <Panel title="Completed handovers">
-          <ul className="space-y-1 text-sm">{done.map((h) => <li key={h.id}>{ROLES[h.role].label}: {name(h.from_person_id)} to {name(h.to_person_id)}, {fmtDate(h.term_switch_on)}</li>)}</ul>
+          <ul className="space-y-1 text-sm">{done.map((h) => <li key={h.id}>{roleLabel(h.role)}: {name(h.from_person_id)} to {name(h.to_person_id)}, {fmtDate(h.term_switch_on)}</li>)}</ul>
         </Panel>
       )}
     </div>
@@ -108,7 +108,7 @@ function Packet({ h, name, isLiaison, onChange, roleMembers }: { h: HandoverPack
     <article className="space-y-5 rounded-panel border border-paper-line bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">{ROLES[h.role].label}: {name(h.from_person_id)} to {name(h.to_person_id)}</h2>
+          <h2 className="text-xl font-semibold">{roleLabel(h.role)}: {name(h.from_person_id)} to {name(h.to_person_id)}</h2>
           <p className="text-sm text-ink-mute">Roles switch on {fmtDate(h.term_switch_on)}{d !== null && d > 0 ? `, in ${d} days` : ''}. Snapshot from {fmtDate(h.snapshot.generated_at)}.</p>
         </div>
         <div className="no-print flex gap-2">
@@ -166,7 +166,7 @@ function Packet({ h, name, isLiaison, onChange, roleMembers }: { h: HandoverPack
         </div>
         <div className="space-y-2">
           <h3 className="font-display font-semibold">Signatures</h3>
-          {([['signed_out_at', 'Outgoing lead', isOut], ['signed_in_at', 'Incoming lead', isIn], ['signed_liaison_at', 'Faculty liaison', isLiaison]] as const).map(([f, label, mine]) => (
+          {([['signed_out_at', 'Outgoing lead', isOut], ['signed_in_at', 'Incoming lead', isIn], ['signed_liaison_at', 'School Admin', isLiaison]] as const).map(([f, label, mine]) => (
             <div key={f} className="flex items-center justify-between gap-3 rounded-field border border-paper-line px-3 py-2 text-sm">
               <span>{label}</span>
               {h[f] ? <span className="flex items-center gap-1.5 font-bold text-leaf-600"><CheckCircle2 className="h-4 w-4" />{fmtDate(h[f])}</span> : mine ? <Button size="sm" disabled={!allChecked} busy={act.busy} onClick={() => sign(f)}>Sign</Button> : <span className="text-ink-mute">Waiting</span>}

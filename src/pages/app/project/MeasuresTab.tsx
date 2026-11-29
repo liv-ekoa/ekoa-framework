@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { verifyMeasurements } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAction } from '@/lib/hooks';
-import { ROLES, metricByCode } from '@/lib/ekoa';
+import { metricByCode, roleLabel } from '@/lib/ekoa';
 import { seriesFor, formatMetric, completeness } from '@/lib/metrics';
 import { fmtShort } from '@/lib/format';
 import type { ProjectBundle } from '@/lib/bundle';
@@ -12,7 +12,7 @@ import { Badge, Button, Checkbox, Empty, ErrorNote, LinkButton, Meter, Panel, cx
 
 export function MeasuresTab({ b, canEdit, onChange, people }: { b: ProjectBundle; canEdit: boolean; onChange: () => void; people: Record<string, string> }) {
   const auth = useAuth();
-  const isLiaison = auth.has('faculty_liaison', b.project.org_id);
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison', b.project.org_id);
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const act = useAction();
   const comp = completeness(b.project.id, b.measurements, b.project.starts_on);
@@ -56,7 +56,7 @@ export function MeasuresTab({ b, canEdit, onChange, people }: { b: ProjectBundle
                   <span className="w-28 text-ink-mute">{fmtShort(m.period_end)}</span>
                   <span className="flex-1 font-bold">{metricByCode(m.metric_code)?.name}: {formatMetric(m.metric_code, m.value)}</span>
                   <span className="text-ink-mute">{Object.entries(m.raw).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(', ')}</span>
-                  <span className="text-xs text-ink-mute">by {people[m.entered_by] ?? ROLES[m.entered_role].label}</span>
+                  <span className="text-xs text-ink-mute">by {people[m.entered_by] ?? roleLabel(m.entered_role)}</span>
                   <Badge>T{m.tier}</Badge>
                 </li>
               ))}

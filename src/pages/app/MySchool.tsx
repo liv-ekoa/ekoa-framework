@@ -31,7 +31,7 @@ export default function MySchool() {
   const isLiaison = isLiaisonHere;
   return (
     <div>
-      <PageHeader title={data.s.org.name} lead={`${data.s.org.city}, ${data.s.org.country}. The faculty liaison owns this workspace and keeps its memory across student cohorts.`} />
+      <PageHeader title={data.s.org.name} lead={`${data.s.org.city}, ${data.s.org.country}. A School Admin owns this workspace and keeps its memory across student cohorts.`} />
       <div className="mb-6"><JoinRequestsPanel org={data.s.org} /></div>
       <Tabs label="School sections" value={tab} onChange={(k) => setParams({ tab: k })} tabs={[{ key: 'profile', label: 'Profile and context' }, { key: 'people', label: 'People and terms', count: data.s.members.length }, { key: 'governance', label: 'Approval chain', count: data.s.steps.length }, { key: 'archive', label: 'Archive' }, ...(isLiaison ? [{ key: 'safety' as Tab, label: 'Safety' }] : [])]} />
       {tab === 'profile' && <Profile org={data.s.org} canEdit={isLiaison} onChange={() => { void reload(); void auth.refresh(); }} />}
@@ -70,7 +70,7 @@ function Profile({ org, canEdit, onChange }: { org: Organisation; canEdit: boole
         </div>
         <ErrorNote>{act.error}</ErrorNote>
         {canEdit && <Button className="mt-4" busy={act.busy} onClick={() => act.run(async () => { await api.updateOrg(org.id, { ...o, context_profile: c }); onChange(); })}>Save profile</Button>}
-        {!canEdit && <p className="mt-4 text-sm text-ink-mute">Only the faculty liaison can edit the school profile.</p>}
+        {!canEdit && <p className="mt-4 text-sm text-ink-mute">Only a School Admin can edit the school profile.</p>}
       </Panel>
     </div>
   );
@@ -81,12 +81,14 @@ type Data = { s: Awaited<ReturnType<typeof loadSchool>>; consents: Awaited<Retur
 function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange: () => void }) {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: '', email: '', age_band: '13-15' as Person['age_band'], role: 'implementation_team' as RoleKey, local_title: '', term_end: '', guardian_name: '', guardian_email: '' });
+  const [f, setF] = useState({ name: '', email: '', age_band: '13-15' as Person['age_band'], role: 'student' as RoleKey, local_title: '', term_end: '', guardian_name: '', guardian_email: '' });
   const [link, setLink] = useState<string | null>(null);
   const [extra, setExtra] = useState<{ person: Person; role: RoleKey; local_title: string } | null>(null);
   const act = useAction();
-  const order: RoleKey[] = ['faculty_liaison', 'project_lead', 'ekoa_rep', 'board_member', 'implementation_team', 'auditor', 'approver', 'alumni'];
-  const roleChoices: RoleKey[] = ['implementation_team', 'board_member', 'ekoa_rep', 'project_lead', 'approver', 'faculty_liaison', ...(d.s.org.audit_school ? ['auditor' as RoleKey] : [])];
+  const order: RoleKey[] = ['faculty_liaison', 'ekoa_rep', 'student', 'auditor'];
+  // School Admins add students and other teachers. The Ekoa Representative is appointed by the Ekoa Admins.
+  const roleChoices: RoleKey[] = ['student', 'faculty_liaison', ...(d.s.org.audit_school ? ['auditor' as RoleKey] : [])];
+  const reps = d.s.members.filter((m) => m.role.role === 'ekoa_rep' && (m.role.status === 'active' || m.role.status === 'outgoing'));
   const missing = MINIMUM_TEAM.filter((r) => !d.s.members.some((m) => m.role.role === r && (m.role.status === 'active' || m.role.status === 'outgoing')));
   const members = [...d.s.members].sort((a, b) => order.indexOf(a.role.role) - order.indexOf(b.role.role));
   const consentLink = (pid: string) => {
@@ -97,9 +99,14 @@ function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange:
     <div className="space-y-5">
       {missing.length > 0 && (
         <Notice tone="clay">
-          <strong>Your school still needs {missing.map((r) => (r === 'faculty_liaison' ? 'a teacher as Faculty Liaison' : 'a student as Project Lead')).join(' and ')}.</strong> That is the whole minimum team: one teacher and one student. You don’t need a sustainability head; use whatever title your school already has.
+          <strong>Your school still needs {missing.map((r) => (r === 'faculty_liaison' ? 'a teacher as School Admin' : 'a student')).join(' and ')}.</strong> That is the whole minimum team: one teacher and one student. Every student runs their own projects; one or two School Admins verify them.
         </Notice>
       )}
+      <Notice tone="sky">
+        {reps.length
+          ? <><strong>Ekoa Representative: {reps.map((m) => m.person.display_name).join(', ')}.</strong> Appointed by the Ekoa Admins, they are your school’s first point of contact for any student or teacher.</>
+          : <><strong>No Ekoa Representative yet.</strong> The Ekoa Admins appoint one of your students personally as the school’s first point of contact. Ask them when you are ready.</>}
+      </Notice>
       {canEdit && <Button variant="dark" onClick={() => { setOpen(true); setLink(null); }}><Plus className="h-4 w-4" /> Invite a member</Button>}
       <ErrorNote>{act.error}</ErrorNote>
       <div className="overflow-x-auto rounded-panel border border-paper-line bg-white">
@@ -119,8 +126,8 @@ function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange:
                       <div className="flex justify-end gap-1.5">
                         {person.consent_status === 'pending' && <Button size="sm" variant="ghost" busy={act.busy} onClick={() => act.run(async () => { await api.extendDraftAccess(person.id, 30); onChange(); })}>Extend draft time</Button>}
                         {cl && <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard?.writeText(cl); setLink(cl); }}><Copy className="h-4 w-4" /> Consent link</Button>}
-                        {role.status !== 'alumni' && members.find((m) => m.person.id === person.id)?.role.id === role.id && (
-                          <Button size="sm" variant="quiet" onClick={() => setExtra({ person, role: 'ekoa_rep', local_title: '' })}><Plus className="h-4 w-4" /> Role</Button>
+                        {d.s.org.audit_school && role.status !== 'alumni' && members.find((m) => m.person.id === person.id)?.role.id === role.id && !members.some((m) => m.person.id === person.id && m.role.role === 'auditor') && (
+                          <Button size="sm" variant="quiet" onClick={() => setExtra({ person, role: 'auditor', local_title: '' })}><Plus className="h-4 w-4" /> Peer Auditor</Button>
                         )}
                       </div>
                     </td>
@@ -148,7 +155,7 @@ function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange:
               <Field label="Age" id="iv-a"><Select id="iv-a" value={f.age_band} onChange={(e) => setF({ ...f, age_band: e.target.value as Person['age_band'] })}><option value="13-15">13–15</option><option value="16-17">16–17</option><option value="18+">18 or over</option></Select></Field>
               <Field label="Role" id="iv-r" hint={ROLES[f.role].description}><Select id="iv-r" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as RoleKey })}>{roleChoices.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</Select></Field>
               <Field label="What your school calls it (optional)" id="iv-lt" hint="Shown next to the role, e.g. Eco Club President."><Input id="iv-lt" maxLength={80} value={f.local_title} onChange={(e) => setF({ ...f, local_title: e.target.value })} /></Field>
-              <Field label="Term ends" id="iv-t" hint="Stagger end dates across the board."><Input id="iv-t" type="date" value={f.term_end} onChange={(e) => setF({ ...f, term_end: e.target.value })} /></Field>
+              <Field label="Term ends" id="iv-t" hint="Optional: when their time at the school ends."><Input id="iv-t" type="date" value={f.term_end} onChange={(e) => setF({ ...f, term_end: e.target.value })} /></Field>
             </div>
             {f.age_band !== '18+' && (
               <div className="grid gap-4 rounded-field bg-paper p-4 sm:grid-cols-2">
@@ -156,11 +163,11 @@ function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange:
                 <Field label="Guardian email" id="iv-ge"><Input id="iv-ge" type="email" value={f.guardian_email} onChange={(e) => setF({ ...f, guardian_email: e.target.value })} /></Field>
               </div>
             )}
-            {(['approver', 'faculty_liaison'] as RoleKey[]).includes(f.role) && f.age_band !== '18+' && <Notice tone="clay">Adult roles need someone aged 18 or over.</Notice>}
+            {f.role === 'faculty_liaison' && f.age_band !== '18+' && <Notice tone="clay">A School Admin is a teacher, aged 18 or over.</Notice>}
             <ErrorNote>{act.error}</ErrorNote>
             <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => {
               if (!f.name.trim() || !/\S+@\S+\.\S+/.test(f.email)) throw new Error('Add a name and a valid email.');
-              if (ROLES[f.role].adult && f.age_band !== '18+') throw new Error('Adult roles need someone aged 18 or over.');
+              if (ROLES[f.role].adult && f.age_band !== '18+') throw new Error('A School Admin is a teacher, aged 18 or over.');
               if (f.age_band !== '18+' && !/\S+@\S+\.\S+/.test(f.guardian_email)) throw new Error('Students under 18 need a guardian email for consent.');
               const res = await api.inviteMember(auth.activeOrg!.id, { ...f, term_end: f.term_end || null }, auth.person!.id);
               setLink(res.consentToken ? `${window.location.origin}/consent/${res.consentToken}` : `${window.location.origin}/signin`);
@@ -169,18 +176,13 @@ function People({ d, canEdit, onChange }: { d: Data; canEdit: boolean; onChange:
           </div>
         )}
       </Modal>
-      <Modal open={!!extra} onClose={() => setExtra(null)} title={extra ? `Another role for ${extra.person.display_name}` : ''}>
+      <Modal open={!!extra} onClose={() => setExtra(null)} title={extra ? `Make ${extra.person.display_name} a Peer Auditor` : ''}>
         {extra && (
           <div className="space-y-4">
-            <p className="text-sm text-ink-soft">At a small school one person can hold several roles, for example the Project Lead who is also the Ekoa Representative.</p>
-            <Field label="Role" id="xr-r" hint={ROLES[extra.role].description}>
-              <Select id="xr-r" value={extra.role} onChange={(e) => setExtra({ ...extra, role: e.target.value as RoleKey })}>
-                {roleChoices.filter((r) => !(ROLES[r].adult && extra.person.is_minor)).map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
-              </Select>
-            </Field>
+            <p className="text-sm text-ink-soft">{ROLES.auditor.description}</p>
             <Field label="What your school calls it (optional)" id="xr-t"><Input id="xr-t" maxLength={80} value={extra.local_title} onChange={(e) => setExtra({ ...extra, local_title: e.target.value })} /></Field>
             <ErrorNote>{act.error}</ErrorNote>
-            <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => { await api.addRole(auth.activeOrg!.id, extra.person.id, extra.role, extra.local_title, null, auth.person!.id); setExtra(null); onChange(); })}>Add role</Button>
+            <Button variant="dark" busy={act.busy} onClick={() => act.run(async () => { await api.addRole(auth.activeOrg!.id, extra.person.id, extra.role, extra.local_title, null, auth.person!.id); setExtra(null); onChange(); })}>Add Peer Auditor</Button>
           </div>
         )}
       </Modal>
@@ -221,7 +223,7 @@ function Chain({ steps, orgId, canEdit, onChange }: { steps: GovernanceStep[]; o
           <Button busy={act.busy} onClick={() => act.run(async () => { if (rows.some((r) => !r.body.trim())) throw new Error('Name every step.'); await api.saveSteps(orgId, rows); onChange(); })}>Save approval chain</Button>
         </div>
       )}
-      {!canEdit && <p className="mt-4 text-sm text-ink-mute">Only the faculty liaison can change the approval chain.</p>}
+      {!canEdit && <p className="mt-4 text-sm text-ink-mute">Only a School Admin can change the approval chain.</p>}
     </Panel>
   );
 }
@@ -248,7 +250,7 @@ function Archive({ d }: { d: Data & { policies: Awaited<ReturnType<typeof api.li
   );
 }
 
-/** A liaison sends the Ekoa team the emails of students who should be on Ekoa. The Ekoa admins
+/** A School Admin sends the Ekoa team the emails of students who should be on Ekoa. The Ekoa admins
  *  give each one a role, so students never have to wait on a school-made account. */
 function StudentEmails({ org }: { org: Organisation }) {
   const auth = useAuth();
@@ -264,7 +266,7 @@ function StudentEmails({ org }: { org: Organisation }) {
       <ErrorNote>{act.error}</ErrorNote>
       <Button className="mt-3" busy={act.busy} disabled={!emails.length} onClick={() => act.run(async () => {
         if (emails.length > 500) throw new Error('Send up to 500 emails at a time.');
-        await api.submitApplication({ name: auth.person?.display_name ?? '', email: auth.person?.email ?? auth.authEmail ?? '', organisation: org.name, country: org.country, role: 'Faculty liaison', message: `Please add these ${emails.length} students to ${org.name}.`, has_lead: 'yes', lead_plan: '', kind: 'students', org_id: org.id, student_emails: emails });
+        await api.submitApplication({ name: auth.person?.display_name ?? '', email: auth.person?.email ?? auth.authEmail ?? '', organisation: org.name, country: org.country, role: 'School Admin', message: `Please add these ${emails.length} students to ${org.name}.`, has_lead: 'yes', lead_plan: '', kind: 'students', org_id: org.id, student_emails: emails });
         setSent(emails.length); setText('');
       })}>Send to the Ekoa team</Button>
     </Panel>

@@ -14,7 +14,18 @@ cp .env.production .env.local   # or point .env.local at a separate test project
 npm run dev
 ```
 
-Open http://localhost:5173. There is no demo data: you sign in with a magic link sent to your email, and you see only what your role allows. A new account with no role sees a notice until a steward or a school's faculty liaison adds them.
+Open http://localhost:5173. There is no demo data: you sign in with a magic link sent to your email, and you see only what your role allows. Every student who signs up gets their own independent workspace straight away; a teacher who registers a school becomes its School Admin.
+
+## What changed in the November 2026 update: simpler roles
+
+Four levels, top to bottom:
+
+1. **Ekoa Admins** (database role `steward`): the founders. They verify schools, appoint Ekoa Representatives and run safeguarding.
+2. **School Admins** (`faculty_liaison`): one or two teachers per school. They add students and verify students' projects, measurements and records.
+3. **Ekoa Representative** (`ekoa_rep`): always a student, appointed personally by the Ekoa Admins in **Admin console → Schools**. The school's first point of contact; keeps every student power.
+4. **Students** (`student`): every student signs up as an independent student and runs their own projects.
+
+**Peer Auditors** (`auditor`) stay, at the two Ekoa audit schools. Project Lead, Board member, Implementation Team, Approver, Partner and Alumni are gone; `supabase/migrations/20261128000001_simplified_roles.sql` moved everyone who held them. T4 verification is now completed by the Ekoa Admins.
 
 ## What changed in the October 2026 update
 

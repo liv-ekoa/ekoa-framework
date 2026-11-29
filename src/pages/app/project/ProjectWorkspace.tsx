@@ -5,7 +5,7 @@ import { loadProjectBundle } from '@/lib/bundle';
 import { listPeople } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useData } from '@/lib/hooks';
-import { STAGES } from '@/lib/ekoa';
+import { MEMBER_ROLES, STAGES } from '@/lib/ekoa';
 import { StageRail } from '@/components/StageRail';
 import { Badge, Empty, Loading, Tabs } from '@/components/ui';
 import type { StageKey } from '@/lib/types';
@@ -41,7 +41,7 @@ export default function ProjectWorkspace() {
   if (error) return <Empty title="Project not found">It may belong to another school.</Empty>;
   if (!b || !people) return <Loading />;
   const member = auth.roles.some((r) => r.org_id === b.project.org_id);
-  const canEdit = member && auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison'], b.project.org_id);
+  const canEdit = member && auth.has(MEMBER_ROLES, b.project.org_id);
   const st = STAGES.find((s) => s.key === b.project.stage)!;
   const refresh = async () => {
     await reload();

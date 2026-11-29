@@ -28,7 +28,7 @@ export default function Settings() {
             ['Age band', p.age_band],
             ['Roles', auth.roles.map((r) => `${roleTitle(r)}${r.status !== 'active' ? ` (${r.status})` : ''}`).join(', ')],
           ]} />
-          <p className="mt-4 text-sm text-ink-mute">To change your name or email, ask your faculty liaison. We never store your date of birth.</p>
+          <p className="mt-4 text-sm text-ink-mute">To change your name or email, ask a School Admin. We never store your date of birth.</p>
         </Panel>
         {p.is_minor && (
           <Panel title="What your guardian allowed">

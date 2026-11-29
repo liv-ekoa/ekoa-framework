@@ -174,7 +174,7 @@ export default function CohortReport({ publicView = false }: { publicView?: bool
         <section className="mt-12 grid gap-10 lg:grid-cols-2">
           <div>
             <h2 className="text-2xl font-bold">5. Continuity</h2>
-            <p className="mt-2 text-ink-soft">{r.continuity.packets} handover {r.continuity.packets === 1 ? 'packet was' : 'packets were'} started; {r.continuity.signed} fully signed by outgoing lead, incoming lead and faculty liaison. Project survival 90 days after each handover is reported in the final version.</p>
+            <p className="mt-2 text-ink-soft">{r.continuity.packets} handover {r.continuity.packets === 1 ? 'packet was' : 'packets were'} started; {r.continuity.signed} fully signed by outgoing lead, incoming lead and School Admin. Project survival 90 days after each handover is reported in the final version.</p>
           </div>
           <div>
             <h2 className="text-2xl font-bold">6. Lessons</h2>

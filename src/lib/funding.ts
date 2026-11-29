@@ -189,10 +189,10 @@ export const PAYING_RULES: { title: string; body: string }[] = [
 ];
 
 export const FUNDING_ROLES: { who: string; role: string; does: string }[] = [
-  { who: 'Project Lead (student)', role: 'Owns the ask', does: 'Writes the campaign page, posts updates, thanks donors and logs how every shilling, rupiah or dollar was spent.' },
-  { who: 'Implementation Team (students)', role: 'Backs the lead', does: 'Collects quotes and receipts, takes photos, and keeps the budget up to date. Two students should always be able to explain the budget.' },
-  { who: 'Faculty Liaison (teacher)', role: 'Account holder', does: 'Opens the fundraising account, or co-signs for it, because platforms and local law usually require an adult. Approves the page before it goes public and signs off the spending.' },
-  { who: 'Advisor (Partner or school leader)', role: 'Second pair of eyes', does: 'Reviews the budget for realism and checks the money is handled by the school or a registered organisation, not by one person.' },
+  { who: 'Student (leads the project)', role: 'Owns the ask', does: 'Writes the campaign page, posts updates, thanks donors and logs how every shilling, rupiah or dollar was spent.' },
+  { who: 'Other students', role: 'Back the lead', does: 'Collects quotes and receipts, takes photos, and keeps the budget up to date. Two students should always be able to explain the budget.' },
+  { who: 'School Admin (teacher)', role: 'Account holder', does: 'Opens the fundraising account, or co-signs for it, because platforms and local law usually require an adult. Approves the page before it goes public and signs off the spending.' },
+  { who: 'Advisor (school leader or outside organisation)', role: 'Second pair of eyes', does: 'Reviews the budget for realism and checks the money is handled by the school or a registered organisation, not by one person.' },
   { who: 'Guardian', role: 'Consent', does: 'Students under 18 need guardian consent before they are named or photographed on a public page.' },
 ];
 

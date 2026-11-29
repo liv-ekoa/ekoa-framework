@@ -4,7 +4,7 @@ import { CalendarDays, Handshake, MessagesSquare, Users } from 'lucide-react';
 import * as api from '@/lib/api';
 import { authorMeta, useAuth } from '@/lib/auth';
 import { useAction, useData } from '@/lib/hooks';
-import { metricByCode } from '@/lib/ekoa';
+import { MEMBER_ROLES, metricByCode } from '@/lib/ekoa';
 import { fmtDate, fmtDateTime, plural, relative } from '@/lib/format';
 import { BarList } from '@/components/Chart';
 import { Badge, Button, Checkbox, Empty, ErrorNote, Field, Input, Loading, Meter, Modal, Notice, PageHeader, Panel, Select, Tabs, Textarea, cx } from '@/components/ui';
@@ -70,7 +70,7 @@ function Circles({ d, reload }: { d: D; reload: () => void }) {
   return (
     <div className="space-y-6">
       {held && <Notice tone="clay">{held}</Notice>}
-      {!allowed && <Notice tone="clay">Your guardian has not allowed cross-school circles. You can read your own school’s spaces only. Ask your faculty liaison if this should change.</Notice>}
+      {!allowed && <Notice tone="clay">Your guardian has not allowed cross-school circles. You can read your own school’s spaces only. Ask a School Admin if this should change.</Notice>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[...d.circles].sort((a, b) => d.members.filter((m) => m.circle_id === b.id).length - d.members.filter((m) => m.circle_id === a.id).length).map((c) => {
           const members = d.members.filter((m) => m.circle_id === c.id);
@@ -124,7 +124,7 @@ function Collaborators({ d, reload }: { d: D; reload: () => void }) {
   const { data, error } = useData(() => api.collaboratorSuggestions(me.id), [me.id]);
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <Loading />;
-  const canStart = allowed && auth.has(['project_lead', 'ekoa_rep', 'faculty_liaison', 'board_member']);
+  const canStart = allowed && auth.has(MEMBER_ROLES);
   const threadWith = (orgId: string) => d.threads.find((t) => t.kind === 'twin' && !t.record_id && [t.org_id, t.org_b].includes(me.id) && [t.org_id, t.org_b].includes(orgId));
   return (
     <div className="space-y-5">
@@ -154,7 +154,7 @@ function Collaborators({ d, reload }: { d: D; reload: () => void }) {
                     reload();
                     nav(`/app/network/thread/${res.thread.id}`);
                   })}>Start a conversation</Button>
-                  : <p className="text-xs text-ink-mute">{allowed ? 'Your Project Lead, Ekoa Representative or teacher can start a conversation.' : 'Conversations with other schools need your guardian’s cross-school consent.'}</p>}
+                  : <p className="text-xs text-ink-mute">{allowed ? 'Any student, your Ekoa Representative or a School Admin can start a conversation.' : 'Conversations with other schools need your guardian’s cross-school consent.'}</p>}
               </div>
             </article>
           );
@@ -169,7 +169,7 @@ function Campaigns({ d, reload }: { d: D; reload: () => void }) {
   const auth = useAuth();
   const act = useAction();
   const now = new Date().toISOString().slice(0, 10);
-  const canJoin = auth.activeOrg?.org_type === 'school' && auth.has(['project_lead', 'faculty_liaison', 'ekoa_rep']);
+  const canJoin = auth.activeOrg?.org_type === 'school' && auth.has(MEMBER_ROLES);
   return (
     <div className="space-y-5">
       {d.campaigns.map((c) => {
@@ -265,7 +265,7 @@ function Requests({ d, reload }: { d: D; reload: () => void }) {
   const [body, setBody] = useState('');
   const act = useAction();
   const reqs = d.threads.filter((t) => t.kind === 'partner_request');
-  const canPost = auth.activeOrg?.org_type === 'school' && auth.has(['project_lead', 'ekoa_rep', 'faculty_liaison']);
+  const canPost = auth.activeOrg?.org_type === 'school' && auth.has(MEMBER_ROLES);
   return (
     <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
       <ul className="space-y-3">

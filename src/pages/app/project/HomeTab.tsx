@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, FolderOpen, ListChecks, MessagesSquare, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { membersOf, updateProject } from '@/lib/api';
 import { useAction, useData } from '@/lib/hooks';
-import { TIERS } from '@/lib/ekoa';
+import { STUDENT_ROLES, TIERS } from '@/lib/ekoa';
 import { relative } from '@/lib/format';
 import type { ProjectBundle } from '@/lib/bundle';
 import { Button, ErrorNote, Field, Notice, Panel, Select, Textarea, cx } from '@/components/ui';
@@ -16,7 +16,7 @@ import { useProjectFiles } from './FilesTab';
 /** The first screen of a project: what we are doing, what is next, who is talking, who else is doing this. */
 const NEXT_TIER: Record<Tier, string> = {
   0: 'Attach a photo or file to your results to reach T1.',
-  1: 'Ask your faculty liaison to check the results for T2.',
+  1: 'Ask a School Admin to check the results for T2.',
   2: 'Request a peer audit from an Ekoa audit school for T3.',
   3: 'A partner organisation can verify for T4.',
   4: 'Fully verified. Other schools can rely on these results.',
@@ -33,9 +33,9 @@ export function HomeTab({ b, canEdit, onChange, go, people }: { b: ProjectBundle
   const open = b.tasks.filter((t) => t.status !== 'done');
   const solo = b.project.scope === 'individual';
   const { data: members } = useData(() => membersOf(b.project.org_id), [b.project.org_id]);
-  const students = [...new Map((members ?? []).filter((m) => m.person.is_minor || ['project_lead', 'implementation_team', 'board_member'].includes(m.role.role)).map((m) => [m.person.id, m.person])).values()].filter((p) => p.id !== b.project.lead_person_id);
+  const students = [...new Map((members ?? []).filter((m) => STUDENT_ROLES.includes(m.role.role)).map((m) => [m.person.id, m.person])).values()].filter((p) => p.id !== b.project.lead_person_id);
   const teachers = (members ?? []).filter((m) => m.role.role === 'faculty_liaison' && !m.person.is_minor && ['active', 'outgoing'].includes(m.role.status));
-  const handover = b.handovers.find((h) => h.role === 'project_lead');
+  const handover = b.handovers.find((h) => h.from_person_id === b.project.lead_person_id);
   const tier = (b.record?.tier ?? 0) as Tier;
   const last = chat.data?.posts.filter((p) => !p.hidden).slice(-1)[0];
   const examples = community.data?.examples.length ?? 0;

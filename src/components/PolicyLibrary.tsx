@@ -10,6 +10,7 @@ import { allPolicies } from '@/lib/policyLibrary';
 import { PolicyCard } from './PolicyCard';
 import type { PublicPolicy } from '@/lib/types';
 import { Badge, Button, Empty, ErrorNote, Input, Loading, Notice, Select, cx } from './ui';
+import { MEMBER_ROLES } from '@/lib/ekoa';
 
 /** Every adopted policy in the network. Updates itself: a policy
  *  appears here the moment its school adopts it, and amendments show straight away. */
@@ -103,7 +104,7 @@ export function PolicyDetail({ id, backTo }: { id: string; backTo: string }) {
   if (error) return <div className="mx-auto max-w-3xl"><Empty title="This policy is not in the library">It may have been withdrawn by its school.</Empty></div>;
   if (!p) return <Loading />;
   const org = auth.activeOrg;
-  const canCopy = !!org && org.id !== p.org_id && (auth.isSteward || auth.has(['project_lead', 'board_member', 'implementation_team', 'ekoa_rep', 'faculty_liaison'], org.id));
+  const canCopy = !!org && org.id !== p.org_id && (auth.isSteward || auth.has(MEMBER_ROLES, org.id));
   return (
     <article className="mx-auto max-w-3xl">
       <Link to={backTo} className="no-print inline-flex items-center gap-1 text-sm font-bold text-ink-soft hover:text-ink"><ArrowLeft className="h-4 w-4" aria-hidden /> All policies</Link>

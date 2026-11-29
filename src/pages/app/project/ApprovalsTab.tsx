@@ -74,12 +74,12 @@ export function ApprovalsTab({ b, canEdit, onChange }: { b: ProjectBundle; canEd
   const [title, setTitle] = useState('');
   const [ask, setAsk] = useState('');
   const act = useAction();
-  const canDecide = auth.has(['approver', 'faculty_liaison'], b.project.org_id);
+  const canDecide = auth.has('faculty_liaison', b.project.org_id);
   return (
     <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
       <div className="space-y-4">
         {b.proposals.length ? b.proposals.map((p) => <ProposalTimeline key={p.id} b={b} p={p} canDecide={canDecide} onChange={onChange} />) : <Empty title="No proposals yet">Submit the proposal here so every step is timed. Delays become evidence, not frustration.</Empty>}
-        {canDecide && <p className="text-sm text-ink-mute">In the pilot, the faculty liaison records decisions on behalf of approvers who do not use the platform.</p>}
+        {canDecide && <p className="text-sm text-ink-mute">A School Admin records decisions on behalf of the school’s decision-makers, who do not use the platform.</p>}
       </div>
       {canEdit && (
         <Panel title="Submit a proposal">

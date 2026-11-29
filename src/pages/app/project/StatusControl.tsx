@@ -42,7 +42,7 @@ export function StatusControl({ b, onChange }: { b: ProjectBundle; onChange: () 
           status: 'in_review',
           visibility: 'school',
           anonymised: true,
-          contributors: ['Project Lead', 'Faculty Liaison'],
+          contributors: ['Student', 'School Admin'],
           materials: [{ name: 'Post-mortem notes', kind: 'Post-mortem' }],
           ai_drafted: false,
         });
@@ -66,7 +66,7 @@ export function StatusControl({ b, onChange }: { b: ProjectBundle; onChange: () 
         <div className="space-y-4">
           {needsPostMortem ? (
             <>
-              <Notice tone="lesson">This is blameless. Describe what the system did, not who failed. Your faculty liaison removes names before anything is shared, and an ended project becomes a “did not work” record for review.</Notice>
+              <Notice tone="lesson">This is blameless. Describe what the system did, not who failed. Your School Admin removes names before anything is shared, and an ended project becomes a “did not work” record for review.</Notice>
               <Field label="What did you try?" id="pm-tried"><Textarea id="pm-tried" rows={3} value={pm.tried} onChange={(e) => setPm({ ...pm, tried: e.target.value })} /></Field>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Where did it stop?" id="pm-stage">

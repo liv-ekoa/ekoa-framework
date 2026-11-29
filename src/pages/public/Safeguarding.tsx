@@ -16,7 +16,7 @@ export default function Safeguarding() {
         <div className="prose-ekoa">
           <h2>How we keep students safe</h2>
           <ul>
-            <li>Adults and students never message one-to-one. All contact happens in group spaces where the student’s faculty liaison can see it.</li>
+            <li>Adults and students never message one-to-one. All contact happens in group spaces where the student’s School Admins can see it.</li>
             <li>Students from different schools talk only in moderated circle threads. Posts with phone numbers, email addresses or social handles are held automatically for review.</li>
             <li>Live calls are scheduled on the platform with at least two adults present, one from the Ekoa team. Calls are not recorded without consent.</li>
             <li>Every adult with access to students completes the background check that applies in their country and signs our code of conduct.</li>

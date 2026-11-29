@@ -30,7 +30,7 @@ export default function QuickLog() {
   const [pending, setPending] = useState(queued());
   const act = useAction();
   const moments = useMoments();
-  const isLiaison = auth.has('faculty_liaison');
+  const isLiaison = auth.isSteward || auth.has('faculty_liaison');
 
   useEffect(() => {
     const go = () => void flush().then(() => setPending(queued()));
@@ -55,7 +55,7 @@ export default function QuickLog() {
   const nums = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Number(v)]));
   const complete = def ? def.inputs.every((i) => raw[i.key] !== undefined && raw[i.key] !== '' && !Number.isNaN(Number(raw[i.key]))) : false;
   const value = complete && def ? computeValue(def.code, nums, data.org) : null;
-  const myRole = (auth.roles.find((r) => r.org_id === data.org.id && r.status === 'active')?.role ?? 'implementation_team') as RoleKey;
+  const myRole = (auth.roles.find((r) => r.org_id === data.org.id && r.status === 'active')?.role ?? 'student') as RoleKey;
 
   const save = () =>
     act.run(async () => {
